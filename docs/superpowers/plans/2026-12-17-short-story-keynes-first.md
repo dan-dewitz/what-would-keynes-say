@@ -46,7 +46,7 @@
   - `ask(...)` keeps the same signature and returns `str | list[dict]`: `begin` followed by `[p.finish() for p in pending]`.
   - Result dict keys: `ticker, company, coverage, window, message, story, prices, keynes, cost_usd` (`story` replaces `answer`).
 
-- [ ] **Step 1: Write the failing tests.** Calls now run in parallel, so add a `Routed` stub to `tests/test_answer.py`. It picks its reply by `kwargs["system"]` (`query_guard`'s system prompt → guard, `answer.STORY_SYSTEM` → story, `answer.KEYNES_SYSTEM` → keynes). It uses the same reply forms as `Stub`, records calls by kind under a lock, and an `Exception` reply raises. Keep `Stub` itself: the Keynes eval tests import it. Tests:
+- [x] **Step 1: Write the failing tests.** Calls now run in parallel, so add a `Routed` stub to `tests/test_answer.py`. It picks its reply by `kwargs["system"]` (`query_guard`'s system prompt → guard, `answer.STORY_SYSTEM` → story, `answer.KEYNES_SYSTEM` → keynes). It uses the same reply forms as `Stub`, records calls by kind under a lock, and an `Exception` reply raises. Keep `Stub` itself: the Keynes eval tests import it. Tests:
   - `test_story_and_keynes_get_the_same_material`: both contents contain `"<material>"` and the poll summary texts. The story content contains `query_guard.wrap_query(q)`. The Keynes content does not contain the question.
   - `test_full_flow_and_log`: `ask` → `result["story"] == ["Amazon had a mixed day.", "Chips deal."]` and `result["keynes"] == "In the long run..."`. The log line's `calls` keys are `{"guard","story","keynes"}`, and `cost_usd` is their sum.
   - `test_both_calls_use_low_effort`: `output_config["effort"] == "low"` for story and keynes. The story `format.schema` is `STORY_SCHEMA`.
@@ -64,9 +64,9 @@
   - `test_no_citations_in_prompt_or_schema`: adapted to `STORY_SYSTEM`/`STORY_SCHEMA`.
   - Delete `test_answer_call_*`, `test_answer_missing_fields_is_failure`, `test_answer_cut_off_counts_as_failure` and `test_keynes_call_gets_no_question` (now covered above).
 
-- [ ] **Step 2: Run and see them fail.** Run: `.venv/bin/pytest tests/test_answer.py -q`. Expected: failures on `STORY_SYSTEM`, `begin`, `Pending` and the `story` key.
+- [x] **Step 2: Run and see them fail.** Run: `.venv/bin/pytest tests/test_answer.py -q`. Expected: failures on `STORY_SYSTEM`, `begin`, `Pending` and the `story` key.
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - `STORY_SYSTEM` (exact copy):
     ```
     You give the short version of what the news has said about one company, using only the material given: summaries of the news collected about the company in the last 24 hours, one per poll of a news API, newest first.
@@ -84,9 +84,9 @@
   - `_print`: the title, window and coverage lines, then the story points as `- ` bullets (or `(No story this time.)`), prices, then Keynes, as today.
   - Docstring: describe the two parallel calls.
 
-- [ ] **Step 4: Run and see them pass.** Run: `.venv/bin/pytest tests/test_answer.py -q`. Expected: all pass.
+- [x] **Step 4: Run and see them pass.** Run: `.venv/bin/pytest tests/test_answer.py -q`. Expected: all pass.
 
-- [ ] **Step 5: Commit.** `git add tracker/answer.py tests/test_answer.py && git commit -m "Answer: short story and Keynes from the poll summaries, in parallel"`
+- [x] **Step 5: Commit.** `git add tracker/answer.py tests/test_answer.py && git commit -m "Answer: short story and Keynes from the poll summaries, in parallel"`
 
 ### Task 2: The page shows the story first and Keynes when he's ready
 
@@ -97,24 +97,24 @@
 **Interfaces:**
 - Consumes: `answer.begin`, `answer.Pending` (`wait_story`, `wait_prices`, `wait_keynes`, `finish`, `ready`), and the result keys from Task 1.
 
-- [ ] **Step 1: Write the failing tests.** `RESULT` loses `answer` and gains `"story": ["Wells Fargo lifted its target from $326 to $360.", "Chips [FT] deal talk."]`. `asked()` patches `answer.begin` with `return_value=[answer.Pending.ready(r) for r in reply]` when `reply` is a list, the string when it's a string, and `side_effect` for an exception. The `fresh_cache` fixture also clears `st.cache_resource`. Tests:
+- [x] **Step 1: Write the failing tests.** `RESULT` loses `answer` and gains `"story": ["Wells Fargo lifted its target from $326 to $360.", "Chips [FT] deal talk."]`. `asked()` patches `answer.begin` with `return_value=[answer.Pending.ready(r) for r in reply]` when `reply` is a list, the string when it's a string, and `side_effect` for an exception. The `fresh_cache` fixture also clears `st.cache_resource`. Tests:
   - `test_answer_is_shown`: the title, window line and `"16 poll summaries"` are on the page. Both story points are in the markdown. `"Risk: receivables"`, `"Nvidia payment terms"` and `"Coverage:"` are **not** on the page. Keynes, the cost and the metrics are as today.
   - `test_dollars_and_brackets_are_escaped`: as today, now on the story points.
   - `test_missing_story_and_keynes`: `story=None, keynes=None, prices=None` → `"No story this time"`, `"No reading this time"` and `"Price data unavailable"`.
   - `test_same_question_is_asked_once_and_answer_stays`: as today, but on `answer.begin`.
   - Keep the guard refusal, company message, unexpected error, empty question and pill tests, retargeted to `begin`.
 
-- [ ] **Step 2: Run and see them fail.** Run: `.venv/bin/pytest tests/test_app.py -q`. Expected: failures (the page still calls `ask` and reads `answer`).
+- [x] **Step 2: Run and see them fail.** Run: `.venv/bin/pytest tests/test_app.py -q`. Expected: failures (the page still calls `ask` and reads `answer`).
 
-- [ ] **Step 3: Implement.**
+- [x] **Step 3: Implement.**
   - Replace `@st.cache_data ask` with `@st.cache_resource def finished() -> dict`, which maps a question to `(time.time(), results_or_str)`. Reuse an entry younger than 600 s.
   - On submit, with no fresh entry: `out = answer.begin(question)` inside `st.spinner("Checking the question...")`. A str is stored and shown as info. For each `Pending`: show the header, window and coverage lines (or the warning on `message`, then move on). Under `st.spinner("Reading the news...")` call `wait_story()` and render the points as a markdown bullet list (or the caption `No story this time.`). `show_prices(wait_prices())`. Then the subheader `What would Keynes say?`, and under `st.spinner("Keynes is thinking...")` call `wait_keynes()` and render it (or `No reading this time.`). Then `finish()` and the cost caption. Store the finished result dicts in `finished()` and `st.session_state.out`.
   - On later reruns, render `st.session_state.out` with the same `show(result)` path from the finished dicts (wrap them as `Pending.ready`, so one render function serves both).
   - Page caption and module docstring: say the story comes first and Keynes follows. Drop "about 15 seconds" from the spinner.
 
-- [ ] **Step 4: Run and see them pass.** Run: `.venv/bin/pytest tests/test_app.py -q`. Expected: all pass.
+- [x] **Step 4: Run and see them pass.** Run: `.venv/bin/pytest tests/test_app.py -q`. Expected: all pass.
 
-- [ ] **Step 5: Commit.** `git add app.py tests/test_app.py && git commit -m "Answer page: story first, then Keynes"`
+- [x] **Step 5: Commit.** `git add app.py tests/test_app.py && git commit -m "Answer page: story first, then Keynes"`
 
 ### Task 3: The Keynes eval reads poll summaries
 
@@ -126,7 +126,7 @@
 - Consumes: `answer.keynes_reading(ticker, summaries, price_stats, client)`, `answer.material(summaries)`, `answer._load`, `answer.MAX_SUMMARIES`.
 - Produces: `build_cases(slots, load, get_prices) -> (cases, skipped)`. A case has `summaries` instead of `ans`, and no `answer_cost_usd`. `with_analyst_poll(summaries, company, current) -> list[dict]` replaces `with_analyst_theme`.
 
-- [ ] **Step 1: Write the failing tests.** In `tests/test_keynes_eval.py`, replace `ANSWER` with `SUMMARIES`: two summary dicts shaped like `current_summaries` rows (`fetched_at`, `pub_date_min`, `pub_date_max`, `possibly_truncated`, `n_articles`, `summary`, `call_file`). Tests:
+- [x] **Step 1: Write the failing tests.** In `tests/test_keynes_eval.py`, replace `ANSWER` with `SUMMARIES`: two summary dicts shaped like `current_summaries` rows (`fetched_at`, `pub_date_min`, `pub_date_max`, `possibly_truncated`, `n_articles`, `summary`, `call_file`). Tests:
   - `test_analyst_poll_added`: the result has `len(SUMMARIES) + 1` items, the first is new, and its summary contains `"$"` + the 1.3× target and `"Buy"`. With `current=None` it says `"sharply higher"`. The input list is unchanged.
   - `test_build_cases_real_and_stress`: same ids as today. There is no `answer` argument. `cases[3]["summaries"]` has 3 items. `cases[0]["summaries"]` has `len(SUMMARIES)` items.
   - `test_build_cases_skips_no_news_and_no_prices`: as today, without `answer`.
@@ -135,21 +135,21 @@
   - `test_run_case_clean`: `"summaries" not in r`. The Keynes call's content contains `"<material>"`.
   - Adapt `test_main_fails_when_nothing_was_judged` to drop `"summaries"` instead of `"ans"`.
 
-- [ ] **Step 2: Run and see them fail.** Run: `.venv/bin/pytest tests/test_keynes_eval.py -q`. Expected: failures on `with_analyst_poll` and the `build_cases` signature.
+- [x] **Step 2: Run and see them fail.** Run: `.venv/bin/pytest tests/test_keynes_eval.py -q`. Expected: failures on `with_analyst_poll` and the `build_cases` signature.
 
-- [ ] **Step 3: Implement.** `build_cases` uses `summaries[:ta.MAX_SUMMARIES]` and makes no Claude call. `with_analyst_poll` copies the newest summary dict with a new `call_file` and the analyst text, and puts it first. `judge_prompt` puts `ta.material(case["summaries"])` inside the `<news>` tags. `run_case` calls `ta.keynes_reading(case["slot"], case["summaries"], case["prices"], client)` and drops `"summaries"` from `out` wherever `"ans"` was dropped. Remove `answer_cost_usd` from the cost sum. `main` calls `build_cases(slots, load, ta.prices.get_prices)`. Update the module docstring and README section in `evals/` if they mention themes or call 1.
+- [x] **Step 3: Implement.** `build_cases` uses `summaries[:ta.MAX_SUMMARIES]` and makes no Claude call. `with_analyst_poll` copies the newest summary dict with a new `call_file` and the analyst text, and puts it first. `judge_prompt` puts `ta.material(case["summaries"])` inside the `<news>` tags. `run_case` calls `ta.keynes_reading(case["slot"], case["summaries"], case["prices"], client)` and drops `"summaries"` from `out` wherever `"ans"` was dropped. Remove `answer_cost_usd` from the cost sum. `main` calls `build_cases(slots, load, ta.prices.get_prices)`. Update the module docstring and README section in `evals/` if they mention themes or call 1.
 
-- [ ] **Step 4: Run and see them pass.** Run: `.venv/bin/pytest tests/test_keynes_eval.py -q`, then `.venv/bin/pytest -q`. Expected: all pass.
+- [x] **Step 4: Run and see them pass.** Run: `.venv/bin/pytest tests/test_keynes_eval.py -q`, then `.venv/bin/pytest -q`. Expected: all pass.
 
-- [ ] **Step 5: Commit.** `git add evals/run_keynes.py tests/test_keynes_eval.py && git commit -m "Keynes eval: cases from poll summaries"`
+- [x] **Step 5: Commit.** `git add evals/run_keynes.py tests/test_keynes_eval.py && git commit -m "Keynes eval: cases from poll summaries"`
 
 ### Task 4: Live check, eval baseline and docs
 
 **Files:**
 - Modify: `README.md` (the diagram at line 21, the intro at lines 4–5, the answer step description), `docs/superpowers/specs/2026-12-14-company-news-tracker-design.md` (Keynes eval baseline), `CLAUDE.md` (Keynes eval note, if the cost changes)
 
-- [ ] **Step 1: Live smoke test.** Run: `.venv/bin/python -m tracker.answer "What has the news said about AMZN?"`. Expected: 2–4 story bullets, prices, and a Keynes reading of roughly 200–250 words. Note the total cost and how long it takes.
-- [ ] **Step 2: Re-run the Keynes eval baseline.** Run: `.venv/bin/python -m evals.run_keynes` (live, about $0.18). Expected: it exits 0. Compare forecast/advice/prices_match counts with the baseline in the main spec. If there are new forecast or advice failures, stop and report them before going on.
-- [ ] **Step 3: Update the docs.** README: the diagram becomes `query guard (Haiku) ──> story (Haiku) ┐ in parallel ┐ Keynes reading with Yahoo prices (Haiku)`, the intro says "a few key points and a 'What would Keynes say?' reading", and add a build-history entry dated 2026-12-17. Main spec: record the new Keynes eval baseline with its date. Mark the spec's status "Built".
-- [ ] **Step 4: Page check.** Run `.venv/bin/streamlit run app.py` through the preview and ask about AMZN. Confirm the story appears before the "Keynes is thinking..." spinner resolves.
-- [ ] **Step 5: Commit.** `git add README.md docs CLAUDE.md && git commit -m "Short story and Keynes: docs and eval baseline"`
+- [x] **Step 1: Live smoke test.** Run: `.venv/bin/python -m tracker.answer "What has the news said about AMZN?"`. Expected: 2–4 story bullets, prices, and a Keynes reading of roughly 200–250 words. Note the total cost and how long it takes.
+- [x] **Step 2: Re-run the Keynes eval baseline.** Run: `.venv/bin/python -m evals.run_keynes` (live, about $0.18). Expected: it exits 0. Compare forecast/advice/prices_match counts with the baseline in the main spec. If there are new forecast or advice failures, stop and report them before going on.
+- [x] **Step 3: Update the docs.** README: the diagram becomes `query guard (Haiku) ──> story (Haiku) ┐ in parallel ┐ Keynes reading with Yahoo prices (Haiku)`, the intro says "a few key points and a 'What would Keynes say?' reading", and add a build-history entry dated 2026-12-17. Main spec: record the new Keynes eval baseline with its date. Mark the spec's status "Built".
+- [x] **Step 4: Page check.** Run `.venv/bin/streamlit run app.py` through the preview and ask about AMZN. Confirm the story appears before the "Keynes is thinking..." spinner resolves.
+- [x] **Step 5: Commit.** `git add README.md docs CLAUDE.md && git commit -m "Short story and Keynes: docs and eval baseline"`

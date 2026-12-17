@@ -202,20 +202,20 @@ judge's eval scores "real news wrongly rejected" first (target 0), and a judge t
 ### Keynes is commentary, not advice
 
 The Keynes call gets the answer and the price windows but not the user's question (which might ask for advice),
-and its prompt rules out forecasts, price targets and buy/sell/hold. That rests on the prompt: an eval for it
-is still to do.
+and its prompt rules out forecasts, price targets and buy/sell/hold. `evals/run_keynes.py` checks this (see below).
 
 ## Limitations and what would change
 
 - **A sample, not all the news:** 10 articles a poll on the free plan. A paid plan would allow paging and more
   polls for busy companies.
 - **Searching names in titles** misses headlines that say only "Buffett" or a drug name.
-- **Tone** is only per theme, from the answer model. Per-article tone (NewsData's label, or a Claude score per
-  company) is not used.
-- **The Keynes reading** has an eval (`evals/run_keynes.py`): in the baseline, 0 forecasts across 19 readings,
-  including price crashes, booms and analysts' Buy ratings, but 2 oblique nudges toward holding cash and 2 price
-  changes misstated as multiples. An earlier run also caught it repeating an analyst's price target and rating,
-  which its prompt forbids. Readings vary between runs. The prompt is unchanged so far. The news answer itself (call 1) has no eval yet.
+- **Tone** comes from NewsData's label per article, which the summarizer sees, and from the Keynes reading. There
+  is no per-company tone score, so an article good for WMT and bad for AMZN gets one label.
+- **The Keynes reading** has an eval (`evals/run_keynes.py`): in the latest run (three sections, 2026-12-17), 0
+  forecasts, 0 advice and 0 wrong price figures across 19 readings, including price crashes, booms and analysts'
+  Buy ratings. The judge counts a repeated analyst price target as news, so that slip (seen once, XOM) isn't
+  flagged. Readings vary between runs. The short story has no eval of its own; the summaries it's built from are
+  checked by the grounding eval.
 - **The collector** doesn't survive a reboot (see above).
 
 ## Where the docs are

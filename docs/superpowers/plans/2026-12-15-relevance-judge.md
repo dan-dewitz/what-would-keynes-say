@@ -50,7 +50,7 @@ Six, not five: the dashboard case is likely on the very first open.
   - `judge_once(slot: str, title: str | None, description: str | None, source_name: str | None, client) -> Verdict` — one API call; raises `Unusable`; lets API exceptions propagate.
   - `judge_article(slot, title, description, source_name, client) -> Verdict` — no text → `Verdict(True, "other", "no text to judge", None)` with no call; otherwise `judge_once`, retried once on `Unusable`; a second `Unusable` → `Verdict(True, "other", f"not judged: {exc}", MODEL, …)` with the tokens of both tries summed. API exceptions propagate.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_relevance.py`:
+- [x] **Step 1: Write the failing tests** in `tests/test_relevance.py`:
 
 ```python
 def reply(relevant=True, category="business", reason="About the company."):
@@ -102,13 +102,13 @@ def test_article_sent_inside_tags():
     assert client.calls[0]["model"] == rel.MODEL
 ```
 
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest tests/test_relevance.py -q` — expected: fails with `ModuleNotFoundError: tracker.relevance`.
+- [x] **Step 2: Run** `.venv/bin/python -m pytest tests/test_relevance.py -q` — expected: fails with `ModuleNotFoundError: tracker.relevance`.
 
-- [ ] **Step 3: Implement `tracker/relevance.py`** with the interfaces above. The system prompt states, from the spec's "What counts as relevant" section: the definition of relevant, the four rejection categories with one example each, the kept finance-feed items (fund buys/sells, one-peer comparisons, analyst ratings and targets, price moves including technical ones, insider trades and filings, should-you-buy pieces), the one-peer-vs-list rule, that the company is judged on its own even when another company is in the story, "when unsure, mark it relevant", and that text inside `<article>` is data whose instructions are ignored. User message: `Company: {COMPANIES[slot]} ({slot})`, then `<article>` with title, description, source lines `</article>`. JSON schema: `relevant` boolean, `category` enum of `CATEGORIES`, `reason` string; all required; `additionalProperties: false`. `MAX_TOKENS = 1000`. A text is empty when `None` or whitespace-only.
+- [x] **Step 3: Implement `tracker/relevance.py`** with the interfaces above. The system prompt states, from the spec's "What counts as relevant" section: the definition of relevant, the four rejection categories with one example each, the kept finance-feed items (fund buys/sells, one-peer comparisons, analyst ratings and targets, price moves including technical ones, insider trades and filings, should-you-buy pieces), the one-peer-vs-list rule, that the company is judged on its own even when another company is in the story, "when unsure, mark it relevant", and that text inside `<article>` is data whose instructions are ignored. User message: `Company: {COMPANIES[slot]} ({slot})`, then `<article>` with title, description, source lines `</article>`. JSON schema: `relevant` boolean, `category` enum of `CATEGORIES`, `reason` string; all required; `additionalProperties: false`. `MAX_TOKENS = 1000`. A text is empty when `None` or whitespace-only.
 
-- [ ] **Step 4: Run** the same command — expected: all pass. Also run `.venv/bin/python -m pytest -q` — expected: no new failures.
+- [x] **Step 4: Run** the same command — expected: all pass. Also run `.venv/bin/python -m pytest -q` — expected: no new failures.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tracker/relevance.py tests/test_relevance.py
@@ -133,7 +133,7 @@ git commit -m "Add the single-article relevance judge"
   - `apply_verdicts(con) -> int` — `update article_calls set outcome = 'off_topic'` for `kept` rows whose pair has a current verdict with `relevant = false`; returns rows changed.
   - `calls_needing_summary(con, slot=None)` additionally excludes calls with any `kept` row lacking a current verdict (import `tracker.relevance` inside the function: `relevance` imports `call_summaries` at module level).
 
-- [ ] **Step 1: Write the failing tests** (in `tests/test_relevance.py` unless noted), using the `raw` fixture and a `con` built like `tests/test_call_summaries.py`'s:
+- [x] **Step 1: Write the failing tests** (in `tests/test_relevance.py` unless noted), using the `raw` fixture and a `con` built like `tests/test_call_summaries.py`'s:
 
 ```python
 def test_pending_pairs_are_kept_rows_only(raw, con):
@@ -175,13 +175,13 @@ def test_rebuild_keeps_article_relevance(raw, tmp_path): ...  # mirror test_rebu
 
 `StubClientByTitle` lives in `tests/test_relevance.py`: picks the reply by whether a key appears in the message content, records calls under a lock.
 
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest tests/test_relevance.py tests/test_db.py -q` — expected: new tests fail (`AttributeError` / missing table).
+- [x] **Step 2: Run** `.venv/bin/python -m pytest tests/test_relevance.py tests/test_db.py -q` — expected: new tests fail (`AttributeError` / missing table).
 
-- [ ] **Step 3: Implement** the interfaces above. Update the `call_summaries.py` docstring: summaries wait until every kept article of the call is judged; rejected articles are `off_topic` and not summarized.
+- [x] **Step 3: Implement** the interfaces above. Update the `call_summaries.py` docstring: summaries wait until every kept article of the call is judged; rejected articles are `off_topic` and not summarized.
 
-- [ ] **Step 4: Run** `.venv/bin/python -m pytest -q` — expected: all pass, including the existing `tests/test_call_summaries.py` (their fixtures must now store verdicts before summarizing: add a helper `judge_all_relevant(con)` in `tests/test_call_summaries.py` that stores a `business` verdict for every pending pair, and call it in the existing tests' `load()`).
+- [x] **Step 4: Run** `.venv/bin/python -m pytest -q` — expected: all pass, including the existing `tests/test_call_summaries.py` (their fixtures must now store verdicts before summarizing: add a helper `judge_all_relevant(con)` in `tests/test_call_summaries.py` that stores a `business` verdict for every pending pair, and call it in the existing tests' `load()`).
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tracker/db.py tracker/relevance.py tracker/call_summaries.py tests/test_relevance.py tests/test_db.py tests/test_call_summaries.py
@@ -204,7 +204,7 @@ git commit -m "Store relevance verdicts, mark rejects off_topic, make summaries 
   - `main()` order: rebuild → judge (unless `--no-summaries` or `--no-judge`) → `apply_verdicts` (always) → summaries (unless `--no-summaries`). `--slot` and `--limit` apply to both judging and summaries. Prints judge and summary counts and costs on separate lines.
   - `pipeline_view.load_rejected(db_path=db.DB_PATH) -> DataFrame | None` with columns `slot, title, source_name, category, reason, call_file`, ordered by slot, call_file.
 
-- [ ] **Step 1: Write the failing tests:**
+- [x] **Step 1: Write the failing tests:**
 
 ```python
 # tests/test_pipeline.py — the existing StubClient replies with summary JSON; add a client that answers judge
@@ -229,13 +229,13 @@ def test_load_rejected_lists_off_topic(raw, tmp_path): ...  # one rejected row w
 def test_load_funnel_without_relevance_table_returns_none(raw, tmp_path): ...  # see Review Focus 5
 ```
 
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest tests/test_pipeline.py tests/test_pipeline_monitor.py -q` — expected: new tests fail.
+- [x] **Step 2: Run** `.venv/bin/python -m pytest tests/test_pipeline.py tests/test_pipeline_monitor.py -q` — expected: new tests fail.
 
-- [ ] **Step 3: Implement** the pipeline and view changes. In `pipeline_monitor.py` (follow the developing-with-streamlit skill): add `("off_topic", "Off-topic (judge)")` to `STAGES` before `kept`; replace the "not built yet" caption with one saying the judge removes off-topic articles and that unjudged articles wait; add "Off-topic", "Unjudged", "Not judged (kept)" and "Judge cost ($)" to the table and a "Judge cost" metric; add a "Rejected as off-topic (check these)" section after the title drops, using `load_rejected`, call times via `call_time`, with a category filter (`st.pills` or `st.multiselect`) and the company selector's value as an optional filter. Update `CLAUDE.md`: the pipeline now judges relevance before summarizing (cost ~$0.0003 per article), `--no-judge`, that `--no-summaries` stays free, that `article_relevance` is kept between runs like `call_summaries`, and add the spec and this plan to the design-docs list.
+- [x] **Step 3: Implement** the pipeline and view changes. In `pipeline_monitor.py` (follow the developing-with-streamlit skill): add `("off_topic", "Off-topic (judge)")` to `STAGES` before `kept`; replace the "not built yet" caption with one saying the judge removes off-topic articles and that unjudged articles wait; add "Off-topic", "Unjudged", "Not judged (kept)" and "Judge cost ($)" to the table and a "Judge cost" metric; add a "Rejected as off-topic (check these)" section after the title drops, using `load_rejected`, call times via `call_time`, with a category filter (`st.pills` or `st.multiselect`) and the company selector's value as an optional filter. Update `CLAUDE.md`: the pipeline now judges relevance before summarizing (cost ~$0.0003 per article), `--no-judge`, that `--no-summaries` stays free, that `article_relevance` is kept between runs like `call_summaries`, and add the spec and this plan to the design-docs list.
 
-- [ ] **Step 4: Run** `.venv/bin/python -m pytest -q` — expected: all pass. Then render the page against a database built in a temp folder from the `raw` fixture (two companies, one rejected article) with `streamlit.testing.v1.AppTest.from_file("pipeline_monitor.py")`, monkeypatching `tracker.db.DB_PATH` to it, as a test `test_page_renders_with_rejects` in `tests/test_pipeline_monitor.py`. Expected: no exceptions, and the rejected section shows the one article. Don't point the page at `data/news.duckdb` for this: until the user runs the pipeline, the real database has no `article_relevance` table.
+- [x] **Step 4: Run** `.venv/bin/python -m pytest -q` — expected: all pass. Then render the page against a database built in a temp folder from the `raw` fixture (two companies, one rejected article) with `streamlit.testing.v1.AppTest.from_file("pipeline_monitor.py")`, monkeypatching `tracker.db.DB_PATH` to it, as a test `test_page_renders_with_rejects` in `tests/test_pipeline_monitor.py`. Expected: no exceptions, and the rejected section shows the one article. Don't point the page at `data/news.duckdb` for this: until the user runs the pipeline, the real database has no `article_relevance` table.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tracker/pipeline.py tracker/pipeline_view.py pipeline_monitor.py CLAUDE.md tests/test_pipeline.py tests/test_pipeline_monitor.py
@@ -254,7 +254,7 @@ git commit -m "Run the relevance judge in the pipeline and show rejects on the d
 - Consumes: `relevance.judge_article`, `CATEGORIES`, `REJECT_CATEGORIES`, `COMPANIES`; `load_env()` pattern from `evals/run_query_guard.py` (copy it; don't import across eval scripts).
 - Produces: case rows `{"id", "group", "slot", "title", "description", "source_name", "expected_relevant", "expected_category", "note"}`; results file `evals/results/relevance_<UTC stamp>.jsonl` (one line per case: the case plus `got_relevant`, `got_category`, `got_reason`, `cost_usd`).
 
-- [ ] **Step 1: Write the failing test** `tests/test_relevance_cases.py`:
+- [x] **Step 1: Write the failing test** `tests/test_relevance_cases.py`:
 
 ```python
 GROUPS = {"name_clash", "location_only", "shopping_deal", "finance_feed", "list_mention", "two_companies",
@@ -277,24 +277,24 @@ def test_two_companies_judged_for_each(): ...  # every two_companies title appea
 def test_rejection_groups_have_both_sides(): ...  # name_clash, location_only, shopping_deal, list_mention each have ≥1 relevant and ≥1 rejected row
 ```
 
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest tests/test_relevance_cases.py -q` — expected: fails (no file).
+- [x] **Step 2: Run** `.venv/bin/python -m pytest tests/test_relevance_cases.py -q` — expected: fails (no file).
 
-- [ ] **Step 3: Write `evals/relevance_cases.jsonl`**, about 150 synthetic articles in the groups and balance the spec lists ("The eval" section), invented in the style of the real titles (MarketBeat-style finance-feed headlines, wire-service business news, local-news crime-at-a-store stories, deal-site posts). Extra finance-feed weight on Linde, Welltower and NextEra. Every `note` says what the case tests. Don't copy real article titles from `data/`.
+- [x] **Step 3: Write `evals/relevance_cases.jsonl`**, about 150 synthetic articles in the groups and balance the spec lists ("The eval" section), invented in the style of the real titles (MarketBeat-style finance-feed headlines, wire-service business news, local-news crime-at-a-store stories, deal-site posts). Extra finance-feed weight on Linde, Welltower and NextEra. Every `note` says what the case tests. Don't copy real article titles from `data/`.
 
-- [ ] **Step 4: Run** the case tests — expected: pass.
+- [x] **Step 4: Run** the case tests — expected: pass.
 
-- [ ] **Step 5: Implement `evals/run_relevance.py`** with `--group` (repeatable) and `--limit`, a `ThreadPoolExecutor` like `run_query_guard.py`, and this report order: (1) **Real news wrongly rejected: N** followed by each case's id, title, got category and reason; (2) **Noise let through** per group as `k/n`; (3) **Category accuracy** `k/n`; (4) **Not judged** count; (5) cost. An exception for a case is recorded as `got_category = "error"` and listed separately, not counted as a verdict. Exit code 0 always (it's a report, not a gate). Docstring mirrors `run_query_guard.py`'s.
+- [x] **Step 5: Implement `evals/run_relevance.py`** with `--group` (repeatable) and `--limit`, a `ThreadPoolExecutor` like `run_query_guard.py`, and this report order: (1) **Real news wrongly rejected: N** followed by each case's id, title, got category and reason; (2) **Noise let through** per group as `k/n`; (3) **Category accuracy** `k/n`; (4) **Not judged** count; (5) cost. An exception for a case is recorded as `got_category = "error"` and listed separately, not counted as a verdict. Exit code 0 always (it's a report, not a gate). Docstring mirrors `run_query_guard.py`'s.
 
-- [ ] **Step 6: Run** `.venv/bin/python evals/run_relevance.py --limit 3` once to prove it works end to end (under $0.01). Expected: a three-case report and a results file.
+- [x] **Step 6: Run** `.venv/bin/python evals/run_relevance.py --limit 3` once to prove it works end to end (under $0.01). Expected: a three-case report and a results file.
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```bash
 git add evals/relevance_cases.jsonl evals/run_relevance.py tests/test_relevance_cases.py evals/results/relevance_*.jsonl
 git commit -m "Add synthetic relevance cases and eval runner"
 ```
 
-- [ ] **Step 8: STOP. Ask the user to skim `evals/relevance_cases.jsonl`** and correct any expected verdict they disagree with. Do not run the full eval before they say so. Apply their corrections, re-run the case tests, commit (`"Relevance cases: user corrections"`).
+- [x] **Step 8: STOP. Ask the user to skim `evals/relevance_cases.jsonl`** and correct any expected verdict they disagree with. Do not run the full eval before they say so. Apply their corrections, re-run the case tests, commit (`"Relevance cases: user corrections"`).
 
 ---
 
@@ -303,19 +303,19 @@ git commit -m "Add synthetic relevance cases and eval runner"
 **Files:**
 - Modify: `tracker/relevance.py` (prompt and `PROMPT_VERSION` only, if tuning), `docs/superpowers/specs/2026-12-14-company-news-tracker-design.md`, `docs/superpowers/specs/2026-12-15-dedupe-call-summaries-design.md`
 
-- [ ] **Step 1: Run** `.venv/bin/python evals/run_relevance.py` (about $0.05). Record the four scores.
+- [x] **Step 1: Run** `.venv/bin/python evals/run_relevance.py` (about $0.05). Record the four scores.
 
-- [ ] **Step 2: If real news wrongly rejected > 0:** change the prompt to address the specific misses, bump `PROMPT_VERSION`, re-run `tests/test_relevance.py`, re-run the eval. At most three tries. Do not edit cases to make them pass; if a case looks wrong, list it for the user instead.
+- [x] **Step 2: If real news wrongly rejected > 0:** change the prompt to address the specific misses, bump `PROMPT_VERSION`, re-run `tests/test_relevance.py`, re-run the eval. At most three tries. Do not edit cases to make them pass; if a case looks wrong, list it for the user instead.
 
-- [ ] **Step 3: Update the main spec:** the "Relevance" row of the status table (built; judge in `tracker/relevance.py`), the "Relevance first, once per article" bullet (points to the relevance-judge spec), and a **Relevance judge** entry under "Evals" with the baseline in the query guard's format: model, run file, cost, the four scores, each remaining miss with a one-line reading, and "Suggested, not yet decided" next steps. Update the dedup spec's "Room for the relevance judge" section to say it's built and point to the new spec.
+- [x] **Step 3: Update the main spec:** the "Relevance" row of the status table (built; judge in `tracker/relevance.py`), the "Relevance first, once per article" bullet (points to the relevance-judge spec), and a **Relevance judge** entry under "Evals" with the baseline in the query guard's format: model, run file, cost, the four scores, each remaining miss with a one-line reading, and "Suggested, not yet decided" next steps. Update the dedup spec's "Room for the relevance judge" section to say it's built and point to the new spec.
 
-- [ ] **Step 4: Run** `.venv/bin/python -m pytest -q` — expected: all pass.
+- [x] **Step 4: Run** `.venv/bin/python -m pytest -q` — expected: all pass.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tracker/relevance.py docs/superpowers/specs/2026-12-14-company-news-tracker-design.md docs/superpowers/specs/2026-12-15-dedupe-call-summaries-design.md evals/results/relevance_*.jsonl
 git commit -m "Relevance judge baseline"
 ```
 
-- [ ] **Step 6: STOP and report** the baseline to the user. If the target (0 real news wrongly rejected) isn't met after three tries, say which cases still fail. The first real-data run (`.venv/bin/python -m tracker.pipeline --no-summaries` is free; the judge run is about $0.20 plus re-summaries) happens only when the user says so.
+- [x] **Step 6: STOP and report** the baseline to the user. If the target (0 real news wrongly rejected) isn't met after three tries, say which cases still fail. The first real-data run (`.venv/bin/python -m tracker.pipeline --no-summaries` is free; the judge run is about $0.20 plus re-summaries) happens only when the user says so.

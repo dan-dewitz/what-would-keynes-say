@@ -46,7 +46,7 @@
 - Produces: `tracker.dedupe.normalize_title(title: str | None) -> str` and `tracker.dedupe.dedupe(records: list[dict]) -> list[dict]`. One row per article per call: `{"call_file", "slot", "position": int, "article_id": str, "normalized_title": str, "outcome": str, "matched_article_id": str | None, "article": dict}`.
 - Article id: `article["id"] or article["article_id"]`. If both are missing, use `f"noid:{call_file}:{position}"` (never matches anything).
 
-- [ ] **Step 1: Write the failing tests.** Helper `raw(tmp_path, name, slot, articles, fetched_at, http_status=200)` writes a file shaped like `fetch.py`'s output into `tmp_path/2026-12-15/`.
+- [x] **Step 1: Write the failing tests.** Helper `raw(tmp_path, name, slot, articles, fetched_at, http_status=200)` writes a file shaped like `fetch.py`'s output into `tmp_path/2026-12-15/`.
 
 ```python
 def test_normalize_title():
@@ -66,15 +66,15 @@ def test_adding_later_calls_keeps_earlier_outcomes():
     # outcomes for the first 3 files are equal before and after adding a 4th, later file
 ```
 
-- [ ] **Step 2: Run them and check they fail.** Run: `.venv/bin/python -m pytest tests/test_dedupe.py -v`. Expected: ImportError / FAIL.
+- [x] **Step 2: Run them and check they fail.** Run: `.venv/bin/python -m pytest tests/test_dedupe.py -v`. Expected: ImportError / FAIL.
 
-- [ ] **Step 3: Implement `load_records` and `dedupe`.** `dedupe` walks the records in the given order, keeping two sets per slot: kept ids, and kept normalized titles mapped to their article id.
+- [x] **Step 3: Implement `load_records` and `dedupe`.** `dedupe` walks the records in the given order, keeping two sets per slot: kept ids, and kept normalized titles mapped to their article id.
 
-- [ ] **Step 4: Run the tests.** Expected: all PASS. Also run `.venv/bin/python -m pytest tests -q` so the existing tests still pass.
+- [x] **Step 4: Run the tests.** Expected: all PASS. Also run `.venv/bin/python -m pytest tests -q` so the existing tests still pass.
 
-- [ ] **Step 5: Check against real data (read-only).** Run `.venv/bin/python -c "import collection; from tracker.dedupe import dedupe; from collections import Counter; print(Counter(r['outcome'] for r in dedupe(collection.load_records())))"`. Expected: about 34 `duplicate_flag`, about 36 `repeat_title`, and `kept` near 615 at the 2026-12-15 data size (larger as data grows). Print the `repeat_title` pairs and read them. If a suffix rule merges different stories, tighten the regex and add that pair as a test.
+- [x] **Step 5: Check against real data (read-only).** Run `.venv/bin/python -c "import collection; from tracker.dedupe import dedupe; from collections import Counter; print(Counter(r['outcome'] for r in dedupe(collection.load_records())))"`. Expected: about 34 `duplicate_flag`, about 36 `repeat_title`, and `kept` near 615 at the 2026-12-15 data size (larger as data grows). Print the `repeat_title` pairs and read them. If a suffix rule merges different stories, tighten the regex and add that pair as a test.
 
-- [ ] **Step 6: Commit.** `git add collection.py tracker/dedupe.py tests/test_dedupe.py && git commit -m "Add per-company deterministic dedup over raw files"`
+- [x] **Step 6: Commit.** `git add collection.py tracker/dedupe.py tests/test_dedupe.py && git commit -m "Add per-company deterministic dedup over raw files"`
 
 ### Task 2: DuckDB schema and loader
 
@@ -88,9 +88,9 @@ def test_adding_later_calls_keeps_earlier_outcomes():
 - Produces: `DB_PATH = ROOT / "data" / "news.duckdb"`; `connect(db_path=DB_PATH, read_only=False) -> duckdb.DuckDBPyConnection`; `ensure_schema(con) -> None` (creates `call_summaries` only if missing); `rebuild(con, raw_dir=None) -> dict` (drops and recreates `api_calls`, `articles` and `article_calls` in one transaction, returns row counts); `kept_ids(con, call_file: str) -> list[str]` (sorted).
 - Columns are exactly as in the spec's "DuckDB tables" section. `call_summaries` holds `given_ids` and `cited_ids` as `VARCHAR[]`, plus `n_returned` and `possibly_truncated BOOLEAN`. `article_calls` also holds `title` and `source_name`, so the dashboard can show title-based drops without a join. `articles` is keyed on (`slot`, `article_id`), from the row whose outcome is `kept`. `raw_json` columns are `JSON`.
 
-- [ ] **Step 1: Install.** Add `duckdb` and `pytest` to `requirements.txt`, then run `.venv/bin/pip install -r requirements.txt`. Expected: `.venv/bin/python -c "import duckdb"` prints nothing.
+- [x] **Step 1: Install.** Add `duckdb` and `pytest` to `requirements.txt`, then run `.venv/bin/pip install -r requirements.txt`. Expected: `.venv/bin/python -c "import duckdb"` prints nothing.
 
-- [ ] **Step 2: Write the failing tests** (reuse Task 1's `raw` helper by moving it to `tests/conftest.py` as a fixture).
+- [x] **Step 2: Write the failing tests** (reuse Task 1's `raw` helper by moving it to `tests/conftest.py` as a fixture).
 
 ```python
 def test_rebuild_counts(tmp_path):            # 2 calls x 2 articles, 1 repeat -> api_calls 2, article_calls 4, articles 3
@@ -101,13 +101,13 @@ def test_raw_files_untouched(tmp_path):       # mtimes and bytes of raw files ar
 def test_kept_ids_sorted(tmp_path):
 ```
 
-- [ ] **Step 3: Run them and check they fail.** Run `.venv/bin/python -m pytest tests/test_db.py -v`. Expected: FAIL.
+- [x] **Step 3: Run them and check they fail.** Run `.venv/bin/python -m pytest tests/test_db.py -v`. Expected: FAIL.
 
-- [ ] **Step 4: Implement `tracker/db.py`.** Insert with `executemany`, or build a pandas DataFrame and use `CREATE TABLE AS SELECT * FROM df`. `fetched_at` and `published_at` are `TIMESTAMPTZ`.
+- [x] **Step 4: Implement `tracker/db.py`.** Insert with `executemany`, or build a pandas DataFrame and use `CREATE TABLE AS SELECT * FROM df`. `fetched_at` and `published_at` are `TIMESTAMPTZ`.
 
-- [ ] **Step 5: Run the tests.** Expected: PASS, and the full suite passes.
+- [x] **Step 5: Run the tests.** Expected: PASS, and the full suite passes.
 
-- [ ] **Step 6: Commit.** `git add tracker/db.py requirements.txt tests/ && git commit -m "Load raw calls and dedup outcomes into DuckDB"`
+- [x] **Step 6: Commit.** `git add tracker/db.py requirements.txt tests/ && git commit -m "Load raw calls and dedup outcomes into DuckDB"`
 
 ### Task 3: Per-call Haiku summaries
 
@@ -127,7 +127,7 @@ def test_kept_ids_sorted(tmp_path):
 - `possibly_truncated = n_returned >= 10 and len(given_ids) == n_returned`.
 - Each article goes in as one line: `id | published (UTC) | source | sentiment | title — description`. The prompt asks what was newly reported about `<company> (<ticker>)` as of `<fetched_at>`, in 2–4 sentences, using only these articles. It does no relevance filtering.
 
-- [ ] **Step 1: Write the failing tests** (`StubClient` with `usage=SimpleNamespace(input_tokens=..., output_tokens=...)` on the response).
+- [x] **Step 1: Write the failing tests** (`StubClient` with `usage=SimpleNamespace(input_tokens=..., output_tokens=...)` on the response).
 
 ```python
 def test_needs_summary_skips_calls_with_nothing_kept(tmp_path):
@@ -144,13 +144,13 @@ def test_cost_usd():
     assert cost_usd(1_000_000, 1_000_000) == 0.60
 ```
 
-- [ ] **Step 2: Run them and check they fail.** Run `.venv/bin/python -m pytest tests/test_call_summaries.py -v`. Expected: FAIL.
+- [x] **Step 2: Run them and check they fail.** Run `.venv/bin/python -m pytest tests/test_call_summaries.py -v`. Expected: FAIL.
 
-- [ ] **Step 3: Implement it**, following `query_guard.classify` for the call style. Take the first `text` block. Log failures to `logs/pipeline.log` with the call file and the reason.
+- [x] **Step 3: Implement it**, following `query_guard.classify` for the call style. Take the first `text` block. Log failures to `logs/pipeline.log` with the call file and the reason.
 
-- [ ] **Step 4: Run the tests.** Expected: PASS, and the full suite passes.
+- [x] **Step 4: Run the tests.** Expected: PASS, and the full suite passes.
 
-- [ ] **Step 5: Commit.** `git add tracker/call_summaries.py tests/test_call_summaries.py && git commit -m "Summarize each call's first-seen articles with Haiku"`
+- [x] **Step 5: Commit.** `git add tracker/call_summaries.py tests/test_call_summaries.py && git commit -m "Summarize each call's first-seen articles with Haiku"`
 
 ### Task 4: The pipeline command and CLAUDE.md
 
@@ -166,7 +166,7 @@ def test_cost_usd():
   - `main(argv: list[str] | None = None, db_path=DB_PATH, raw_dir=None, client=None) -> int`, with the flags `--no-summaries`, `--slot TICKER`, `--limit N`.
 - Run as `.venv/bin/python -m tracker.pipeline`. It prints the funnel table and the cost of this run. If the database is locked, it exits with code 1 and prints "Database is in use (close pipeline_monitor.py) and try again."
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_funnel_columns_add_up(tmp_path):   # returned == duplicate_flag + repeat_id + repeat_title + kept, per slot
@@ -174,17 +174,17 @@ def test_no_summaries_makes_no_client_calls(tmp_path):
 def test_main_summarizes_and_reports(tmp_path, capsys):  # stub client, exit 0, output contains each slot and "cost"
 ```
 
-- [ ] **Step 2: Run them and check they fail.** Run `.venv/bin/python -m pytest tests/test_pipeline.py -v`. Expected: FAIL.
+- [x] **Step 2: Run them and check they fail.** Run `.venv/bin/python -m pytest tests/test_pipeline.py -v`. Expected: FAIL.
 
-- [ ] **Step 3: Implement it.** Create the `anthropic.Anthropic()` client only when summaries will run.
+- [x] **Step 3: Implement it.** Create the `anthropic.Anthropic()` client only when summaries will run.
 
-- [ ] **Step 4: Run the tests.** Expected: PASS, and the full suite passes.
+- [x] **Step 4: Run the tests.** Expected: PASS, and the full suite passes.
 
-- [ ] **Step 5: Add "Running the pipeline" to CLAUDE.md.** It says: run by hand with `.venv/bin/python -m tracker.pipeline` (try `--no-summaries` first, which is free, then `--limit 3`). It reads `data/raw/` only. It rebuilds every table in `data/news.duckdb` except `call_summaries`, which is kept because summaries cost money. Close `pipeline_monitor.py` first. Also add `data/news.duckdb` to the "Where the data lives" list.
+- [x] **Step 5: Add "Running the pipeline" to CLAUDE.md.** It says: run by hand with `.venv/bin/python -m tracker.pipeline` (try `--no-summaries` first, which is free, then `--limit 3`). It reads `data/raw/` only. It rebuilds every table in `data/news.duckdb` except `call_summaries`, which is kept because summaries cost money. Close `pipeline_monitor.py` first. Also add `data/news.duckdb` to the "Where the data lives" list.
 
-- [ ] **Step 6: Run it on real data.** Run `.venv/bin/python -m tracker.pipeline --no-summaries`, then `--limit 3`. Expected: the funnel matches Task 1 Step 5's counts, 3 summaries are written, and the cost is under $0.01. Read the 3 summaries.
+- [x] **Step 6: Run it on real data.** Run `.venv/bin/python -m tracker.pipeline --no-summaries`, then `--limit 3`. Expected: the funnel matches Task 1 Step 5's counts, 3 summaries are written, and the cost is under $0.01. Read the 3 summaries.
 
-- [ ] **Step 7: Commit.** `git add tracker/pipeline.py tests/test_pipeline.py CLAUDE.md && git commit -m "Add manual pipeline command"`
+- [x] **Step 7: Commit.** `git add tracker/pipeline.py tests/test_pipeline.py CLAUDE.md && git commit -m "Add manual pipeline command"`
 
 ### Task 5: Pipeline dashboard
 
@@ -197,18 +197,18 @@ def test_main_summarizes_and_reports(tmp_path, capsys):  # stub client, exit 0, 
 - Produces: `load_funnel(db_path) -> pandas.DataFrame | None`, `load_title_drops(db_path) -> pandas.DataFrame | None` and `load_summaries(db_path, slot) -> pandas.DataFrame | None`. Each returns `None` when the database is missing or locked, and closes its connection before returning.
 - Page layout as in the spec's sketch: a header with the last run time (the newest `summarized_at`, or the file's mtime), a company selector, the funnel (an Altair stacked bar of the outcomes per company, plus the table) with a "relevance: not built yet" note, the title-based drops (dropped title, matched title, both sources, both call times), and the chosen company's summaries (call time in ET, publication range, number of articles, the truncated flag, the summary, cost). Times are in US Eastern, as in `monitor.py`. Follow the developing-with-streamlit skill.
 
-- [ ] **Step 1: Write the failing tests.**
+- [x] **Step 1: Write the failing tests.**
 
 ```python
 def test_load_funnel_missing_db_returns_none(tmp_path):
 def test_load_title_drops_pairs(tmp_path):  # one repeat_title -> one row with both titles
 ```
 
-- [ ] **Step 2: Run them and check they fail, implement, then run them and check they pass.** Run `.venv/bin/python -m pytest tests/test_pipeline_monitor.py -v`.
+- [x] **Step 2: Run them and check they fail, implement, then run them and check they pass.** Run `.venv/bin/python -m pytest tests/test_pipeline_monitor.py -v`.
 
-- [ ] **Step 3: Live check.** Start `.venv/bin/streamlit run pipeline_monitor.py` through `.claude/launch.json` and the preview tools. Check that the funnel, the title drops and the 3 summaries from Task 4 render with no console errors. Then run `.venv/bin/python -m tracker.pipeline --no-summaries` while the page is open and confirm one of two things: the command prints the "in use" message, or the page shows "pipeline is running" on its next refresh. Take a screenshot.
+- [x] **Step 3: Live check.** Start `.venv/bin/streamlit run pipeline_monitor.py` through `.claude/launch.json` and the preview tools. Check that the funnel, the title drops and the 3 summaries from Task 4 render with no console errors. Then run `.venv/bin/python -m tracker.pipeline --no-summaries` while the page is open and confirm one of two things: the command prints the "in use" message, or the page shows "pipeline is running" on its next refresh. Take a screenshot.
 
-- [ ] **Step 4: Commit.** `git add pipeline_monitor.py tests/test_pipeline_monitor.py && git commit -m "Add pipeline dashboard"`
+- [x] **Step 4: Commit.** `git add pipeline_monitor.py tests/test_pipeline_monitor.py && git commit -m "Add pipeline dashboard"`
 
 ---
 

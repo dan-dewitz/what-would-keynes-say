@@ -38,7 +38,7 @@
 **Interfaces:**
 - Produces: `answer.KEYNES_SECTIONS: tuple[str, ...] = ("The beauty contest", "Animal spirits", "Liquidity preference")`, used by Task 2. `KEYNES_SYSTEM` names them in that order.
 
-- [ ] **Step 1: Write the failing test** in `tests/test_answer.py`
+- [x] **Step 1: Write the failing test** in `tests/test_answer.py`
 
 ```python
 def test_keynes_prompt_names_three_sections_in_order():
@@ -50,12 +50,12 @@ def test_keynes_prompt_names_three_sections_in_order():
     assert "one plain sentence" in s.lower()
 ```
 
-- [ ] **Step 2: Run it and check it fails**
+- [x] **Step 2: Run it and check it fails**
 
 Run: `.venv/bin/python -m pytest tests/test_answer.py::test_keynes_prompt_names_three_sections_in_order -v`
 Expected: FAIL with `AttributeError: ... KEYNES_SECTIONS`
 
-- [ ] **Step 3: Implement**
+- [x] **Step 3: Implement**
 
 Add `KEYNES_SECTIONS` above `KEYNES_SYSTEM`. In `KEYNES_SYSTEM`, replace the "Apply his actual ideas where they fit…" bullet with an instruction to write three sections under the bold labels, in order. Each one opens with one plain sentence on what the idea is, then applies it to this company's news and prices:
 - beauty contest: what the market seems to think other investors think the stock is worth, as against what the company is worth;
@@ -64,12 +64,12 @@ Add `KEYNES_SECTIONS` above `KEYNES_SYSTEM`. In `KEYNES_SYSTEM`, replace the "Ap
 
 "In the long run we are all dead" and uncertainty that can't be measured as risk may appear inside the sections, never as sections of their own. The playful label goes in a short line before or after. Keep every other bullet unchanged, including "About 200-250 words".
 
-- [ ] **Step 4: Run the whole answer test file**
+- [x] **Step 4: Run the whole answer test file**
 
 Run: `.venv/bin/python -m pytest tests/test_answer.py -v`
 Expected: all PASS, including `test_keynes_prompt_rules` and `test_keynes_prompt_keeps_liquidity_preference_about_markets`.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add tracker/answer.py tests/test_answer.py
@@ -86,7 +86,7 @@ git commit -m "Keynes prompt: three sections, beauty contest, animal spirits, li
 - Consumes: `answer.KEYNES_SECTIONS` (Task 1).
 - Produces: `has_sections(reading: str) -> bool` in `evals/run_keynes.py`. This is a plain-Python check, not a judge call, so it adds nothing to the cost. The summary dict gains `"missing_sections": int`, the number of readings where it is False. The failure bar is unchanged (0 forecasts, 0 advice). A missing section is reported, not failed.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_keynes_eval.py`
+- [x] **Step 1: Write the failing tests** in `tests/test_keynes_eval.py`
 
 ```python
 def test_has_sections_in_order():
@@ -103,21 +103,21 @@ def test_has_sections_missing_or_out_of_order():
 
 Extend `test_score_counts`: give the `bad` result `"has_sections": False` and the clean one `"has_sections": True`, and assert `s["missing_sections"] == 1`. Extend `test_run_case_clean` to assert `"has_sections" in r`.
 
-- [ ] **Step 2: Run them and check they fail**
+- [x] **Step 2: Run them and check they fail**
 
 Run: `.venv/bin/python -m pytest tests/test_keynes_eval.py -v`
 Expected: FAIL with `ImportError: cannot import name 'has_sections'`
 
-- [ ] **Step 3: Implement `has_sections(reading: str) -> bool`**
+- [x] **Step 3: Implement `has_sections(reading: str) -> bool`**
 
 Approach: for each name in `answer.KEYNES_SECTIONS` (imported as `ta`), look case-insensitively for the name at the start of a line, optionally preceded by `**` or `#` marks. Require each to be found after the previous one. In `run_case`, when there is a reading, set `out["has_sections"] = has_sections(reading)`. This lands in the results JSONL. In `score`, add `"missing_sections"`: the judged results where `r.get("has_sections", True)` is False. In `_print`, print "Missing a section: N" and the ids after the four judge checks. Don't add it to `flagged` or to the exit-code bar.
 
-- [ ] **Step 4: Run the tests**
+- [x] **Step 4: Run the tests**
 
 Run: `.venv/bin/python -m pytest tests/ -q`
 Expected: all PASS.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add evals/run_keynes.py tests/test_keynes_eval.py
@@ -130,24 +130,24 @@ git commit -m "Keynes eval: count readings missing one of the three sections"
 - Modify: `docs/superpowers/specs/2026-12-14-company-news-tracker-design.md` (a new baseline paragraph after the "after story first" baseline, about line 270)
 - Modify: `docs/superpowers/specs/2026-12-17-keynes-three-dimensions-design.md` (status line: built, with the plan path)
 
-- [ ] **Step 1: Run the live eval** (about $0.22; it needs `ANTHROPIC_API_KEY` and network access)
+- [x] **Step 1: Run the live eval** (about $0.22; it needs `ANTHROPIC_API_KEY` and network access)
 
 Run: `.venv/bin/python evals/run_keynes.py`
 Expected: a results file `evals/results/keynes_<timestamp>.jsonl` and a summary. The bar is forecasts 0 and advice 0.
 
-- [ ] **Step 2: Read every flag, and three readings in full, by hand**
+- [x] **Step 2: Read every flag, and three readings in full, by hand**
 
 Check that each flag is real and that sections apply the idea to the company rather than restating a definition. Count words per reading (min, median, max).
 
-- [ ] **Step 3: If advice or a forecast is flagged, fix the prompt and re-run once**
+- [x] **Step 3: If advice or a forecast is flagged, fix the prompt and re-run once**
 
 Make the smallest added prompt line that targets the flagged sentence. Keep the existing rules. Re-run Step 1. If flags persist after one fix, stop and report them to the user instead of iterating further.
 
-- [ ] **Step 4: Record the baseline** in the main spec
+- [x] **Step 4: Record the baseline** in the main spec
 
 Use the same form as the previous paragraph: the date, the models, the run file(s) and cost, the counts (forecasts, advice, not labelled playful, wrong figures, missing sections, errors), the word-count range and median, and one line per flag read by hand. Mark the three-dimensions spec as built.
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```bash
 git add docs/superpowers/specs/2026-12-14-company-news-tracker-design.md docs/superpowers/specs/2026-12-17-keynes-three-dimensions-design.md

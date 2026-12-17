@@ -34,7 +34,7 @@
 - Consumes: `fetch.COMPANIES` (list of dicts with `slot` and `params["q_in_title"]`).
 - Produces: nothing new.
 
-- [ ] **Step 1: Write the failing tests** in `tests/test_fetch_queries.py` (same `sys.path` header as `tests/test_credit_wait.py`):
+- [x] **Step 1: Write the failing tests** in `tests/test_fetch_queries.py` (same `sys.path` header as `tests/test_credit_wait.py`):
 
 ```python
 EXPECTED = {
@@ -63,11 +63,11 @@ def test_ampersand_is_url_encoded():
     assert "Power+%26+Light" in urllib.parse.urlencode(nee["params"])
 ```
 
-- [ ] **Step 2: Run** `.venv/bin/python -m pytest tests/test_fetch_queries.py -v`. Expected: `test_searches_match_spec` FAILS (old searches); the other two pass.
+- [x] **Step 2: Run** `.venv/bin/python -m pytest tests/test_fetch_queries.py -v`. Expected: `test_searches_match_spec` FAILS (old searches); the other two pass.
 
-- [ ] **Step 3: Change the five `q_in_title` values** in `COMPANIES` to the spec's "After" column, and add to the probe-notes comment above it: the 2026-12-17 probe (13 credits), that OR searches need quoted multi-word names, and that `Lilly`, `Buffett OR "Greg Abel"`, `industrial gases` and `senior housing` were tried and not used (one line each, with the reason from the spec).
+- [x] **Step 3: Change the five `q_in_title` values** in `COMPANIES` to the spec's "After" column, and add to the probe-notes comment above it: the 2026-12-17 probe (13 credits), that OR searches need quoted multi-word names, and that `Lilly`, `Buffett OR "Greg Abel"`, `industrial gases` and `senior housing` were tried and not used (one line each, with the reason from the spec).
 
-- [ ] **Step 4: Run** `.venv/bin/python -m pytest tests/test_fetch_queries.py -v`. Expected: 3 PASS.
+- [x] **Step 4: Run** `.venv/bin/python -m pytest tests/test_fetch_queries.py -v`. Expected: 3 PASS.
 
 ### Task 2: Docs, checks, commit
 
@@ -76,11 +76,11 @@ def test_ampersand_is_url_encoded():
 - Modify: `CLAUDE.md` (design-docs list)
 - Modify: `docs/superpowers/specs/2026-12-17-search-phrasings-design.md` (Status: Built)
 
-- [ ] **Step 1: Main spec.** Add a bullet "**Broader searches for quiet companies (user decision, 2026-12-17)**": the five new searches, one sentence on why (85-93% repeats), a link to the new spec. In the "Quotes dropped" bullet, note that the Buffett/Lilly/drug-name gap is now partly addressed (see the new bullet).
-- [ ] **Step 2: CLAUDE.md.** Add the spec and this plan to "Where the design docs live", one line each, in the style of the others.
-- [ ] **Step 3: Dry run.** `python3 fetch.py --dry-run`. Expected: prints the next 2 companies with their new `q_in_title`, no WARNING line, no files written (check `git status` shows no change under `data/`; `data/` is gitignored, so also check `ls data/raw/$(date -u +%F) | tail -1` is unchanged).
-- [ ] **Step 4: Full suite.** `.venv/bin/python -m pytest -q`. Expected: all pass.
-- [ ] **Step 5: Commit.**
+- [x] **Step 1: Main spec.** Add a bullet "**Broader searches for quiet companies (user decision, 2026-12-17)**": the five new searches, one sentence on why (85-93% repeats), a link to the new spec. In the "Quotes dropped" bullet, note that the Buffett/Lilly/drug-name gap is now partly addressed (see the new bullet).
+- [x] **Step 2: CLAUDE.md.** Add the spec and this plan to "Where the design docs live", one line each, in the style of the others.
+- [x] **Step 3: Dry run.** `python3 fetch.py --dry-run`. Expected: prints the next 2 companies with their new `q_in_title`, no WARNING line, no files written (check `git status` shows no change under `data/`; `data/` is gitignored, so also check `ls data/raw/$(date -u +%F) | tail -1` is unchanged).
+- [x] **Step 4: Full suite.** `.venv/bin/python -m pytest -q`. Expected: all pass.
+- [x] **Step 5: Commit.**
 
 ```bash
 git add fetch.py tests/test_fetch_queries.py CLAUDE.md docs/superpowers/specs/2026-12-14-company-news-tracker-design.md docs/superpowers/specs/2026-12-17-search-phrasings-design.md docs/superpowers/plans/2026-12-17-search-phrasings.md

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Answer data flow</title>
-<meta name="claude:search" content="A one-page flow diagram of a company news tracker's answer path: clean article data is summarized per poll ahead of time, a query guard screens each question, and only the last 24 hours of summaries and the question reach the answer model, with no citations, with stock prices added for a second reading. Includes a table of what each model call sees and does not see.">
+<meta name="claude:search" content="A one-page flow diagram of a company news tracker's answer path: clean article data is summarized per poll ahead of time, a query guard screens each question, and the last 24 hours of summaries go to two calls in parallel, a short story and a Keynes reading with stock prices, with no citations. Includes a table of what each model call sees and does not see.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -33,10 +33,10 @@ td:first-child{font-weight:700;white-space:nowrap}
 <body>
 <main>
 <h1>The answer model reads poll summaries, never raw articles</h1>
-<p class="lede">Summaries are written ahead of time by the pipeline, one per news poll. At question time the query guard runs first; only if it passes are the <mark>summaries</mark> from the last 24 hours of collection and the wrapped question sent to the answer call. Nothing cites articles. Yahoo prices join later, for the Keynes reading only.</p>
+<p class="lede">Summaries are written ahead of time by the pipeline, one per news poll. At question time the query guard runs first; only if it passes do the <mark>summaries</mark> from the last 24 hours of collection go to two calls at once: the short story (with the wrapped question) and the Keynes reading (with Yahoo prices, without the question). Nothing cites articles.</p>
 
 <figure>
-<svg viewBox="0 0 960 1360" role="img" aria-label="Flow from clean DuckDB data to per-poll Haiku summaries stored in call_summaries; then at question time the question goes through the query guard, the current summaries for each ticker are loaded and sent as material to answer call 1, whose overview and themes go with Yahoo price stats to call 2, the Keynes reading.">
+<svg viewBox="0 0 960 1230" role="img" aria-label="Flow from clean DuckDB data to per-poll Haiku summaries stored in call_summaries; then at question time the question goes through the query guard, the current summaries for each ticker are loaded and sent as material to two calls in parallel: the short story, which also gets the question, and the Keynes reading, which also gets Yahoo price stats; both reach the answer page.">
 <defs>
 <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="currentColor"/></marker>
 </defs>
@@ -111,46 +111,48 @@ td:first-child{font-weight:700;white-space:nowrap}
 <path d="M60 374H34V820H58" fill="none" stroke="#c99a00" stroke-width="2.5" marker-end="url(#ah)"/>
 <text transform="translate(24 600) rotate(-90)" text-anchor="middle" font-size="13" font-weight="700">summaries</text>
 
-<line x1="330" y1="870" x2="330" y2="918" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
-<text x="344" y="900" font-size="13" opacity=".75">&lt;material&gt; + &lt;user_query&gt;</text>
+<line x1="190" y1="870" x2="190" y2="918" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+<line x1="470" y1="870" x2="470" y2="918" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="210" y="900" font-size="13" opacity=".75">same summaries, both at once</text>
 
-<rect x="60" y="920" width="540" height="150" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/>
-<text x="80" y="948" font-size="17" font-weight="700">Call 1 · answer · Haiku, low effort</text>
-<text x="80" y="972">system: use only &lt;material&gt;; no citations</text>
-<text x="80" y="994">user: company · &lt;material&gt; · &lt;user_query&gt;</text>
-<text x="80" y="1016" opacity=".75">per poll: time, publish range, sample flag,</text>
-<text x="80" y="1036" opacity=".75">and its summary</text>
-<text x="80" y="1058">JSON: overview, themes, risks, coverage note</text>
+<rect x="60" y="920" width="260" height="170" rx="6" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<text x="76" y="948" font-size="17" font-weight="700">Short story · Haiku</text>
+<text x="76" y="972" font-size="14">&lt;material&gt; + &lt;user_query&gt;</text>
+<text x="76" y="994" font-size="14">use only the material</text>
+<text x="76" y="1016" font-size="14">no titles, no citations</text>
+<text x="76" y="1038" font-size="14" opacity=".75">per poll: time, publish range,</text>
+<text x="76" y="1058" font-size="14" opacity=".75">sample flag, summary</text>
+<text x="76" y="1080" font-size="14">JSON: 2–4 key points</text>
 
-<line x1="600" y1="955" x2="650" y2="955" stroke="currentColor" stroke-dasharray="4 4"/>
-<rect x="650" y="920" width="290" height="70" rx="6" fill="none" stroke="currentColor" stroke-dasharray="5 4"/>
-<text x="668" y="946" font-weight="700">Code checks the reply</text>
-<text x="668" y="970" font-size="14">rejects a reply missing any field</text>
+<rect x="340" y="920" width="260" height="170" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="356" y="948" font-size="17" font-weight="700">Keynes reading · Haiku</text>
+<text x="356" y="972" font-size="14">&lt;material&gt; + price stats</text>
+<text x="356" y="994" font-size="14">three labelled sections:</text>
+<text x="356" y="1016" font-size="14" opacity=".75">beauty contest, animal spirits,</text>
+<text x="356" y="1036" font-size="14" opacity=".75">liquidity preference</text>
+<text x="356" y="1058" font-size="14">no forecasts, no advice</text>
+<text x="356" y="1080" font-size="14">the question is not sent</text>
 
-<rect x="650" y="1010" width="290" height="100" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
-<text x="668" y="1036" font-weight="700">Yahoo prices · yfinance</text>
-<text x="668" y="1058" font-size="14">fetched while call 1 runs</text>
-<text x="668" y="1078" font-size="14">current; 3m, 1y, 5y change,</text>
-<text x="668" y="1098" font-size="14">high, low, partial flag</text>
-<path d="M795 1110V1170H602" fill="none" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
-<text x="640" y="1162" font-size="13" opacity=".75">price stats</text>
+<rect x="650" y="920" width="290" height="100" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="668" y="946" font-weight="700">Yahoo prices · yfinance</text>
+<text x="668" y="968" font-size="14">fetched while the story runs</text>
+<text x="668" y="988" font-size="14">current; 3m, 1y, 5y change,</text>
+<text x="668" y="1008" font-size="14">high, low, partial flag</text>
+<line x1="650" y1="1050" x2="602" y2="1050" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+<path d="M795 1020V1050H650" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="680" y="1070" font-size="13" opacity=".75">price stats</text>
 
-<line x1="330" y1="1070" x2="330" y2="1118" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
-<text x="344" y="1100" font-size="13" opacity=".75">overview + themes</text>
+<line x1="190" y1="1090" x2="190" y2="1138" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="200" y="1120" font-size="13" opacity=".75">shown first</text>
+<line x1="470" y1="1090" x2="470" y2="1138" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
+<text x="480" y="1120" font-size="13" opacity=".75">when ready</text>
 
-<rect x="60" y="1120" width="540" height="100" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
-<text x="80" y="1148" font-size="17" font-weight="700">Call 2 · Keynes reading · Haiku</text>
-<text x="80" y="1172">news: overview + themes (title, tone, summary)</text>
-<text x="80" y="1194">the question is deliberately not sent</text>
-
-<line x1="330" y1="1220" x2="330" y2="1268" stroke="currentColor" stroke-width="1.5" marker-end="url(#ah)"/>
-
-<rect x="60" y="1270" width="540" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
-<text x="80" y="1298" font-size="17" font-weight="700">Answer page (app.py) and CLI</text>
-<text x="80" y="1322" opacity=".75">each call's tokens and cost → logs/answers.jsonl</text>
+<rect x="60" y="1140" width="540" height="70" rx="6" fill="none" stroke="currentColor" stroke-width="1.5"/>
+<text x="80" y="1168" font-size="17" font-weight="700">Answer page (app.py) and CLI</text>
+<text x="80" y="1192" opacity=".75">each call's tokens and cost → logs/answers.jsonl</text>
 </g>
 </svg>
-<figcaption>The yellow path is the only route from collected news to the answer call. Thick borders mark the two calls that see the user's question. Dashed boxes are checks and exits, not data.</figcaption>
+<figcaption>The yellow path is the only route from collected news to the answer calls. Thick borders mark the two calls that see the user's question. Dashed boxes are checks and exits, not data.</figcaption>
 </figure>
 
 <h2>What each model call sees</h2>
@@ -159,8 +161,8 @@ td:first-child{font-weight:700;white-space:nowrap}
 <tbody>
 <tr><td>Poll summarizer</td><td>One poll's kept articles: id, publish time, source, sentiment, title and description</td><td>The question; other polls</td></tr>
 <tr><td>Query guard</td><td>The question, inside <code>&lt;user_query&gt;</code></td><td>Any news or prices</td></tr>
-<tr><td>Call 1 · answer</td><td>Up to 200 poll summaries from the last 24 hours of collection, newest first, each with time, publish range and sample flag; the question in <code>&lt;user_query&gt;</code></td><td>Article ids, titles or descriptions; prices</td></tr>
-<tr><td>Call 2 · Keynes</td><td>Call 1's overview and themes; Yahoo price stats, or a note that prices are unavailable</td><td>The question; the poll summaries; any article text</td></tr>
+<tr><td>Short story</td><td>Up to 200 poll summaries from the last 24 hours of collection, newest first, each with time, publish range and sample flag; the question in <code>&lt;user_query&gt;</code></td><td>Article ids, titles or descriptions; prices</td></tr>
+<tr><td>Keynes reading</td><td>The same poll summaries; Yahoo price stats, or a note that prices are unavailable</td><td>The question; any article text</td></tr>
 </tbody>
 </table>
 <p style="margin-top:16px;color:var(--mute);font-size:14px">All four calls use Claude Haiku 5.5 at low effort. Sources: <code>tracker/call_summaries.py</code>, <code>tracker/query_guard.py</code>, <code>tracker/answer.py</code>, <code>tracker/prices.py</code>.</p>
