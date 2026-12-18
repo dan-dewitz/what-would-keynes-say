@@ -68,8 +68,8 @@ hours of news tells. It shows up fast, and Keynes follows a few seconds later.
   baseline was re-run and is recorded in the main spec. Once Keynes had the fuller material, he turned
   liquidity preference into cash nudges more often. Two prompt lines fixed it: liquidity preference describes
   markets, never the reader, and no hinted turns.
-- No new eval for the short story. The grounding of the material underneath it is covered by the summary grounding
-  eval.
+- No new eval for the short story at first. Added later the same day: `evals/run_story.py`
+  ([design](2026-12-17-story-eval-design.md)), with its baseline in the main spec.
 
 ## Left to the builder
 

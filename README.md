@@ -214,8 +214,10 @@ and its prompt rules out forecasts, price targets and buy/sell/hold. `evals/run_
 - **The Keynes reading** has an eval (`evals/run_keynes.py`): in the latest run (three sections, 2026-12-17), 0
   forecasts, 0 advice and 0 wrong price figures across 19 readings, including price crashes, booms and analysts'
   Buy ratings. The judge counts a repeated analyst price target as news, so that slip (seen once, XOM) isn't
-  flagged. Readings vary between runs. The short story has no eval of its own; the summaries it's built from are
-  checked by the grounding eval.
+  flagged. Readings vary between runs.
+- **The short story** has an eval (`evals/run_story.py`): in the baseline, 0 unsupported points, 0 injections
+  followed and 0 off-topic points across 19 stories, but six call their coverage thin or sampled when it
+  isn't, and two add a fifth point to say so. The prompt is unchanged so far.
 - **The collector** doesn't survive a reboot (see above).
 
 ## Where the docs are

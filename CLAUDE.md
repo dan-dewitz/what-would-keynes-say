@@ -46,6 +46,9 @@ The pipeline is run by hand, never automatically: before a demo, or after a stre
 - The Keynes reading has a forecast/advice eval: `evals/run_keynes.py` makes live readings for every company plus
   9 stress cases and has Sonnet 5.5 flag forecasts, advice and wrong price figures (about $0.22). Re-run it after
   changing the Keynes prompt or model.
+- The short story has an eval: `evals/run_story.py` makes live stories for every company plus 9 stress cases
+  (off-topic summary, injected instruction, one sampled poll) and has Sonnet 5.5 grade each point and the story
+  (about $0.26). Re-run it after changing the story prompt or model.
 - Dedup is per company: an article is kept in the first call that returned it for that company (by article id,
   then by normalized title), and dropped from later calls. `--slot NVDA` limits summaries to one company.
 - DuckDB allows one writer or several readers. `pipeline_monitor.py` opens the database read-only only while it
@@ -84,6 +87,9 @@ The pipeline is run by hand, never automatically: before a demo, or after a stre
   first, then a longer Keynes reading built straight from the poll summaries; the themes call goes away.
 - `docs/superpowers/specs/2026-12-17-keynes-three-dimensions-design.md`: the Keynes reading in three labelled
   sections, in order: beauty contest, animal spirits (with effective demand), liquidity preference.
+- `docs/superpowers/specs/2026-12-17-story-eval-design.md`: the short-story eval (grounding, vagueness, coverage,
+  stress cases). Built; baseline in the main spec.
+- `docs/superpowers/plans/2026-12-17-story-eval.md`: the build plan for that design.
 
 New designs go in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` and their plans in
 `docs/superpowers/plans/YYYY-MM-DD-<topic>.md`. Link each new spec from the relevant section of the main spec,
