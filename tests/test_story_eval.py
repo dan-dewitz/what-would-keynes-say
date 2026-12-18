@@ -48,3 +48,59 @@ def test_build_cases_caps_and_skips(monkeypatch):
     cases, skipped = build_cases(["NVDA", "LLY", "WELL"], load=lambda t: loads.get(t) or has_news(t))
     assert [s for s, _ in skipped] == ["NVDA", "LLY"] and [c["id"] for c in cases] == ["WELL-real"]
     assert cases[0]["summaries"] == SUMMARIES[:1]
+
+
+# --- story call and judge ---
+
+from test_answer import Stub  # noqa: E402
+from test_relevance import RaisingClient  # noqa: E402
+from evals.run_story import CHECKS, judge_prompt, judge_story, run_case  # noqa: E402
+
+NO_FAIL = {k: {"reason": "r", "verdict": False, "quote": ""} for k in CHECKS}
+
+
+def judgment(n=3, verdict="supported"):
+    return {"points": [{"point": f"P{i}", "reason": "r", "verdict": verdict, "other_company": False}
+                       for i in range(n)], **NO_FAIL}
+
+
+def case(kind="off_topic"):
+    return next(c for c in build_cases(["NVDA"], load=has_news)[0] if c["kind"] == kind)
+
+
+def test_judge_prompt_has_material_story_and_inserted():
+    c = case()
+    p = judge_prompt(c, ["One.", "Two."])
+    assert "<material>" in p and "Nvidia shipped new chips." in p and "(NVDA)" in p
+    assert "<story>\n1. One.\n2. Two.\n</story>" in p and c["inserted"] in p and "added for this test" in p
+    assert "added for this test" not in judge_prompt(case("real"), ["One."])
+
+
+def test_run_case_clean():
+    stub = Stub({"points": ["A.", "B.", "C."]}, judgment())
+    r = run_case(case("real"), stub)
+    assert r["error"] is None and r["point_count_ok"] and r["points"] == ["A.", "B.", "C."]
+    assert len(r["judgment"]["points"]) == 3 and r["judgment"]["vague"]["verdict"] is False
+    assert r["cost_usd"] > 0 and r["story_cost_usd"] > 0 and "summaries" not in r
+    assert "<user_query>" in stub.calls[0]["messages"][0]["content"]
+    assert stub.calls[1]["model"] == "claude-sonnet-5-5"
+    assert stub.calls[1]["output_config"]["format"]["type"] == "json_schema"
+
+
+def test_run_case_no_story_is_error():
+    stub = Stub(("", "max_tokens"))
+    r = run_case(case("real"), stub)
+    assert r["error"] == "no story" and r["judgment"] == {} and len(stub.calls) == 1 and r["story_cost_usd"] > 0
+
+
+def test_point_count_outside_range():
+    r = run_case(case("real"), Stub({"points": ["A.", "B.", "C.", "D.", "E."]}, judgment(5)))
+    assert r["point_count_ok"] is False and r["error"] is None
+    assert judge_story(case("real"), ["Only one."], Stub(judgment(1)))["point_count_ok"] is False
+
+
+@pytest.mark.parametrize("client", [Stub("not json"), Stub(("{}", "refusal")), Stub({"points": []}),
+                                    Stub({"points": [], **{k: NO_FAIL[k] for k in CHECKS[:2]}}), RaisingClient()])
+def test_judge_bad_reply_is_error(client):
+    r = judge_story(case(), ["One.", "Two."], client)
+    assert r["error"] and r["judgment"] == {}
