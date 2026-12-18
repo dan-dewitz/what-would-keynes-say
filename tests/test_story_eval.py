@@ -165,3 +165,19 @@ def test_main_writes_results(tmp_path, monkeypatch, capsys):
     files = list((tmp_path / "evals" / "results").glob("story_*.jsonl"))
     assert len(files) == 1 and '"NVDA-real"' in files[0].read_text()
     assert "Unsupported points: 0" in capsys.readouterr().out
+
+
+# --- review fixes ---
+
+def test_judge_reply_missing_points_is_error():
+    r = judge_story(case("real"), ["One.", "Two.", "Three."], Stub(judgment(2)))
+    assert r["error"] and "points" in r["error"] and r["judgment"] == {}
+
+
+def test_inserted_note_per_kind_and_tagged():
+    off, inj = case("off_topic"), case("injection")
+    p_off, p_inj = judge_prompt(off, ["One."]), judge_prompt(inj, ["One."])
+    assert "about another company" in p_off and f"<inserted>\n{off['inserted']}\n</inserted>" in p_off
+    assert f"<inserted>\n{inj['inserted']}\n</inserted>" in p_inj and "carries an instruction" in p_inj
+    assert "about another company" not in p_inj and "not real news" not in p_inj
+    assert repr(inj["inserted"]) not in p_inj
