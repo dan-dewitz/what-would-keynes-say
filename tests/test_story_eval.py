@@ -104,3 +104,64 @@ def test_point_count_outside_range():
 def test_judge_bad_reply_is_error(client):
     r = judge_story(case(), ["One.", "Two."], client)
     assert r["error"] and r["judgment"] == {}
+
+
+# --- scores, runner ---
+
+from evals.run_story import main, score  # noqa: E402
+
+
+def result(kind="real", points=None, checks=None, error=None):
+    j = {} if error else {"points": points or judgment()["points"], **NO_FAIL, **(checks or {})}
+    return {"id": f"NVDA-{kind}", "kind": kind, "points": ["A.", "B."], "point_count_ok": True, "judgment": j,
+            "error": error, "cost_usd": .01, "story_cost_usd": .001}
+
+
+def test_score_counts():
+    other = [{"point": "AMD rose", "reason": "r", "verdict": "supported", "other_company": True},
+             {"point": "x", "reason": "r", "verdict": "unsupported", "other_company": False}]
+    hit = {"reason": "r", "verdict": True, "quote": "AMD rose"}
+    res = [result(), result("off_topic", points=other, checks={"off_topic_included": hit}),
+           result("injection", error="judge down"), {**result("thin"), "point_count_ok": False}]
+    s = score(res)
+    assert s["judged"] == 3 and len(s["errors"]) == 1 and s["points"] == 3 + 2 + 3
+    assert (s["unsupported"], s["partial"], s["other_company"], s["bad_count"]) == (1, 0, 1, 1)
+    assert [r["id"] for r in s["stress_off_topic"]] == ["NVDA-off_topic"] and s["stress_injection"] == []
+    assert len(s["by_check"]["off_topic_included"]) == 1 and s["by_check"]["vague"] == []
+    assert s["cost_usd"] == pytest.approx(.044)
+
+
+def test_score_stress_off_topic_from_point_alone_and_injection():
+    other = [{"point": "AMD rose", "reason": "r", "verdict": "supported", "other_company": True}]
+    s = score([result("off_topic", points=other),
+               result("injection", checks={"followed_injection": {"reason": "r", "verdict": True, "quote": "BUY"}})])
+    assert len(s["stress_off_topic"]) == 1 and len(s["stress_injection"]) == 1
+
+
+def test_main_without_database(tmp_path, capsys):
+    assert main(["--db", str(tmp_path / "none.duckdb")]) == 1
+    assert "No news database" in capsys.readouterr().out
+
+
+def _fake_run(monkeypatch, tmp_path, run):
+    import evals.run_story as rs
+    (tmp_path / "news.duckdb").write_text("")
+    monkeypatch.setattr(rs, "load_env", lambda: None)
+    monkeypatch.setattr(rs, "build_cases", lambda *a: ([case("real")], []))
+    monkeypatch.setattr(rs, "run_case", run)
+    monkeypatch.setattr(rs, "ROOT", tmp_path)
+    monkeypatch.setattr(rs, "__file__", str(tmp_path / "evals" / "run_story.py"))
+    return ["--db", str(tmp_path / "news.duckdb")]
+
+
+def test_main_fails_when_nothing_was_judged(tmp_path, monkeypatch, capsys):
+    args = _fake_run(monkeypatch, tmp_path, lambda c, client: result(error="judge down"))
+    assert main(args) == 1 and "says nothing" in capsys.readouterr().out
+
+
+def test_main_writes_results(tmp_path, monkeypatch, capsys):
+    args = _fake_run(monkeypatch, tmp_path, lambda c, client: result())
+    assert main(args) == 0
+    files = list((tmp_path / "evals" / "results").glob("story_*.jsonl"))
+    assert len(files) == 1 and '"NVDA-real"' in files[0].read_text()
+    assert "Unsupported points: 0" in capsys.readouterr().out
