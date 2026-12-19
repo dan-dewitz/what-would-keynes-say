@@ -10,6 +10,7 @@ only when Ask is pressed and reuses a finished answer for 10 minutes.
 
 import re
 import time
+from pathlib import Path
 
 import streamlit as st
 
@@ -18,6 +19,7 @@ from tracker.query_guard import COMPANIES
 
 WINDOWS = {"3m": "3 months", "1y": "1 year", "5y": "5 years"}
 REUSE_SECONDS = 600
+KEYNES_SKETCH = Path(__file__).parent / "assets" / "keynes_sketch.png"  # grey lines, transparent: any theme
 
 
 def md(text):
@@ -76,7 +78,9 @@ def show(p):
     else:
         st.caption("No story this time.")
     show_prices(p.wait_prices())
-    st.subheader("What would Keynes say?")
+    sketch, heading = st.columns([1, 4], vertical_alignment="center")
+    sketch.image(KEYNES_SKETCH, width=140)
+    heading.subheader("What would Keynes say?")
     with st.spinner("Keynes is thinking..."):
         reading = p.wait_keynes()
     if reading:
