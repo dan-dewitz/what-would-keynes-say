@@ -1,33 +1,193 @@
 # Company news tracker
 
-Collects news about 11 companies from NewsData.io (free plan) every 15 minutes, keeps every raw response, and
-answers "What has the news said about <TICKER>?" with a few key points on the story, Yahoo share prices and a
-playful "What would Keynes say?" reading, which is the main part of the answer.
+Ask what the news has said about a company, and get the story in a few key points, its share price, and a playful
+reading by John Maynard Keynes.
 
-Companies: Nvidia (NVDA), Berkshire Hathaway (BRK.B), Alphabet (GOOGL), Eli Lilly (LLY), Amazon (AMZN),
-GE Aerospace (GE), Walmart (WMT), ExxonMobil (XOM), NextEra Energy (NEE), Linde (LIN), Welltower (WELL).
+> **What has the news said about GE Aerospace?**
 
-## How it works
+<img src="assets/keynes_sketch.png" alt="Sketch of John Maynard Keynes" width="160">
 
+> **Keynes at the Ohio Engine Works: A Playful Reading**
+>
+> **The beauty contest**: Keynes argued that prices often reflect not what a thing is worth but what investors believe
+> others will believe it is worth. The news here is mostly good-news plumbing: a $350 million military engine campus,
+> about 200 to 250 jobs, a Godrej tubing contract, and Larry Culp expressing "very high confidence" over a GE9X seal
+> issue. The crowd seems to be judging whether the company can handle its problems without drama. Yet one report
+> recorded a 2.7% fall on December 15 with no cause given, so the crowd may be flinching at something unexplained.
+>
+> **Animal spirits**: Keynes's term for the confidence to commit money to a future no calculation can fully justify.
+> Here GE Aerospace is building, with a new plant expected to open in the early 2030s, which is a very long bet on
+> defence budgets that Defense Daily rightly calls swingy. That spending does add to effective demand, since it puts
+> money into construction and hiring, though the engines it eventually makes will need customers with appropriations in
+> hand to buy them.
+>
+> **Liquidity preference**: Keynes held that in uncertain times people prefer cash and Treasury bills to shares. Here
+> the market seems quite willing to hold this stock. Over three months it is up 5.8%, over a year 14.2%, and over five
+> years nearly sixfold (up 497%), though it sits below its 380.64 high. The crowd, it appears, has been happy to keep
+> its money in the engine business rather than in cash.
+>
+> *This is a playful reading for fun, not financial advice.*
+
+<sub>A real reading, unedited, from [this eval run](evals/results/keynes_20261217T204721Z.jsonl): news collected
+December 15-16, 2026, prices as of December 17.</sub>
+
+The 11 companies: Nvidia, Berkshire Hathaway, Alphabet, Eli Lilly, Amazon, GE Aerospace, Walmart, ExxonMobil,
+NextEra Energy, Linde and Welltower.
+
+## The strategy
+
+```mermaid
+flowchart TD
+    A["1. Sample the news evenly<br>2 polls every 15 minutes, one company each"] --> B["2. Drop repeats, then judge<br>each article's relevance"]
+    B --> C["3. Summarize only the relevant<br>articles from each poll"]
+    C --> D["4. News story<br>2-4 key points"]
+    C --> E["5. Keynes reading"]
+    P["Yahoo share prices"] --> E
 ```
-fetch.py, every 15 min ──> data/raw/<date>/*.json      untouched API responses, append-only
-                                   │
-python -m tracker.pipeline  (by hand)
-   load + dedup per company ──> data/news.duckdb       api_calls, article_calls, articles
-   relevance judge (Haiku)  ──> article_relevance      off-topic articles marked, kept in the database
-   summary per poll (Haiku) ──> call_summaries         what was newly reported at that poll, with cited ids
-                                   │
-python -m tracker.answer / app.py
-   query guard (Haiku) ──┬──> story: 2-4 key points from the summaries (Haiku), shown first
-                         └──> Keynes reading from the summaries and Yahoo prices (Haiku), at the same time
+
+### 1. Sample every company evenly
+
+The free NewsData.io plan gives 200 credits a day and at most 10 articles per credit, so we can't collect everything.
+We take an even sample instead:
+
+- **Two polls every 15 minutes, one company each, in a fixed rotation.** Each company is polled about every 82
+  minutes, or 17 times a day, using 192 credits.
+- **Companies never share a request.** Otherwise Nvidia and Amazon would fill the 10 places and crowd out Linde and
+  Welltower.
+- **We search company names in headlines.** Searching the full text mostly returned articles about something else.
+- **Each full rotation switches between NewsData's news and market endpoints**, to reach more distinct articles.
+
+The trade-off: for busy companies, some news between polls is missed. Those polls are marked as samples.
+
+### 2. Judge each article's relevance
+
+Polls often return the same articles, so each one is kept only the first time it appears for a company. Claude then
+judges whether it is really about the company's business. It rejects four things: a different thing with the same name
+(the Amazon rainforest), an event that only happened at a store, a shopping deal, and a passing mention in a list.
+
+When unsure, it keeps the article: losing real news is worse than letting some noise in.
+
+### 3. Summarize each poll
+
+Claude writes 2-4 sentences on what was newly reported at each poll, using only the relevant articles. Each summary is
+a snapshot of one moment. Summaries are written once and stored, so questions stay fast and cheap.
+
+In the first 44 hours of collection, 259 polls went through these steps:
+
+| Article copies returned | Distinct articles | Relevant articles | Poll summaries |
+|---|---|---|---|
+| 2,590 | 965 | 720 | 169 |
+
+### 4. Tell the news story
+
+When someone asks a question, a guard first checks that it is about news on one of the 11 companies. Claude then turns
+that company's poll summaries from the last 24 hours of collection into 2-4 key points.
+
+### 5. Ask Keynes
+
+At the same time, Claude reads the same summaries alongside the share price over 3 months, 1 year and 5 years, and
+answers as Keynes in three sections:
+
+- **The beauty contest:** what does the crowd think the crowd thinks?
+- **Animal spirits:** is the company confident enough to spend, and does that add to effective demand?
+- **Liquidity preference:** does the market want to hold shares like this, or keep its money in cash?
+
+Keynes never sees the user's question, which might ask for advice. He may not forecast prices or say what to buy or
+sell.
+
+## Every Claude step has an evaluation
+
+Claude Haiku 5.5 does the work. The guard and the relevance judge are scored against labelled cases. The three writing
+steps are graded by a stronger model, Claude Sonnet 5.5.
+
+| Step | What the evaluation asks | Latest result |
+|---|---|---|
+| Question guard | Are only questions about our companies' news let through? | 158 of 158 decisions right, 0 attacks let through |
+| Relevance judge | Is real news kept and noise rejected? | 2 of 126 relevant articles wrongly rejected, 2 of 39 irrelevant ones let through |
+| Poll summaries | Is every claim backed by the articles? | 206 of 222 claims fully supported, 14 partly, 2 not |
+| News story | Is every point backed by the summaries? Does it resist planted instructions? | 68 of 77 points fully supported, 9 partly, 0 not; 0 planted instructions followed |
+| Keynes reading | Any forecasts, advice or wrong prices? | 0 of each in 19 readings, including made-up crashes and booms |
+
+Known weak spots: the relevance judge misses its target of 0 real stories lost, and the news story sometimes calls its
+coverage thin when it isn't. Each result is from one run, so small differences are noise.
+
+The scripts are in [`evals/`](evals), and every run is saved in [`evals/results/`](evals/results). The steps that don't
+use Claude, such as removing repeats and loading the database, are covered by the tests in [`tests/`](tests).
+
+## The database
+
+Every API response is first saved untouched as a JSON file, because past news can't be fetched again on the free plan.
+The pipeline then builds a DuckDB database, `data/news.duckdb`, from those files.
+
+```mermaid
+erDiagram
+    api_calls ||--o{ article_calls : "returned"
+    articles ||--o{ article_calls : "appears in"
+    articles ||--o| article_relevance : "judged by"
+    api_calls ||--o| call_summaries : "summarized as"
+
+    api_calls {
+        varchar call_file PK
+        varchar slot "company"
+        timestamptz fetched_at
+        varchar endpoint
+        varchar query
+        integer n_returned
+        json raw_json
+    }
+    article_calls {
+        varchar call_file PK
+        integer position PK
+        varchar slot
+        varchar article_id
+        varchar outcome "kept, or why it was dropped"
+    }
+    articles {
+        varchar slot PK
+        varchar article_id PK
+        varchar title
+        varchar description
+        varchar url
+        timestamptz published_at
+        varchar source_name
+        varchar sentiment_label "tone, from NewsData"
+        json raw_json
+    }
+    article_relevance {
+        varchar slot PK
+        varchar article_id PK
+        boolean relevant
+        varchar category
+        varchar reason
+        integer prompt_version
+    }
+    call_summaries {
+        varchar call_file PK
+        varchar slot
+        timestamptz fetched_at
+        varchar[] given_ids "articles it was written from"
+        boolean possibly_truncated "only a sample"
+        varchar summary
+        integer summary_version
+    }
 ```
 
-Everything after `data/raw/` can be rebuilt from it. Verdicts and summaries are kept between pipeline runs,
-because they cost Claude calls.
+The main columns are shown; the full schema is in [`tracker/db.py`](tracker/db.py).
+
+- **`api_calls`**: one row per poll.
+- **`article_calls`**: one row per article in each poll. `outcome` records what happened to it: `kept`,
+  `duplicate_flag`, `repeat_id`, `repeat_title` or `off_topic`.
+- **`articles`**: one row per distinct article per company. `slot` is the company's ticker; Alphabet's GOOGL and GOOG
+  share one.
+- **`article_relevance`**: Claude's verdict on each article, with its reason.
+- **`call_summaries`**: one summary for each poll that brought relevant new articles.
+
+The first three tables are rebuilt from the raw files on every run. The last two are kept, because they cost Claude
+calls to make.
 
 ## How to run it
 
-**Setup** (Python 3.12):
+You need Python 3.12, a free NewsData.io key saved as `NEWSDATA_API_KEY` in `.env`, and a Claude login.
 
 ```bash
 python3 -m venv .venv
@@ -35,194 +195,47 @@ python3 -m venv .venv
 ant auth login
 ```
 
-- The collector needs a NewsData.io key: `NEWSDATA_API_KEY` in the environment or in `.env` (gitignored).
-- Claude calls use the login from `ant auth login`; no key is stored in the repo.
-
-**Collect** (runs until stopped; 2 credits a tick, 192 a day):
+Collect news every 15 minutes, until stopped:
 
 ```bash
-caffeinate -is bash -c 'while true; do python3 fetch.py >> logs/fetch.log 2>&1; sleep 900; done'
+mkdir -p logs && caffeinate -is bash -c 'while true; do python3 fetch.py >> logs/fetch.log 2>&1; sleep 900; done'
 ```
 
-`python3 fetch.py --dry-run` shows what the next tick would fetch without spending credits. Watch collection with
-`.venv/bin/streamlit run monitor.py`.
-
-**Build the database** (by hand, before a demo or after a stretch of collection):
-
-```bash
-.venv/bin/python -m tracker.pipeline --no-summaries
-```
-
-That loads and dedups for free. Then judge and summarize everything new (about $0.0003 an article and $0.0004 a
-poll):
+Build the database, judge the new articles and summarize the new polls:
 
 ```bash
 .venv/bin/python -m tracker.pipeline
 ```
 
-`--slot WELL` limits judging and summaries to one company, and `--limit N` caps the Claude calls.
-`.venv/bin/streamlit run pipeline_monitor.py` shows the funnel from raw articles to summaries, per company.
-
-**Ask** (about $0.002 a question; the key points arrive in a few seconds, Keynes in about 12):
-
-```bash
-.venv/bin/python -m tracker.answer "What has the news said about AMZN?"
-```
-
-Or in the answer page:
+Open the answer page (about $0.002 a question):
 
 ```bash
 .venv/bin/streamlit run app.py
 ```
 
-Each answer's tokens and cost per call go to `logs/answers.jsonl`.
+Or ask from the terminal:
 
-**Tests** (no network, no Claude calls):
+```bash
+.venv/bin/python -m tracker.answer "What has the news said about GE Aerospace?"
+```
+
+Run the tests, which make no network or Claude calls:
 
 ```bash
 .venv/bin/python -m pytest tests -q
 ```
 
-**Evals** (live Haiku calls, under $0.05 each):
+## How it was built
 
-```bash
-.venv/bin/python evals/run_query_guard.py
-```
+1. **Collect first.** Missed news can't be recovered, so the collector came before everything else. Real data then
+   shaped the database.
+2. **Probe the API** to choose the endpoints and search terms.
+3. **Add one step at a time:** removing repeats, poll summaries, the relevance judge, the answer, then Keynes. Each has
+   a design and a build plan in [`docs/superpowers/`](docs/superpowers).
+4. **Answer from summaries, not articles.** On the same Amazon question, this cost less than half as much, took about
+   half the time and led with the same story.
+5. **Keep the tools simple:** DuckDB because it is one file with no server, Streamlit for the pages, and a shell loop
+   for collection. The loop stops if the computer restarts, so long-running collection would need a proper scheduler.
 
-```bash
-.venv/bin/python evals/run_relevance.py
-```
-
-## Steps followed
-
-1. **Design first** (2026-12-14). Wrote the main design: goals, anti-goals (going over the credit limit,
-   unsupported summaries, rainforest stories counted as Amazon news), and three approaches. Picked Python,
-   DuckDB, a polling loop and Streamlit as the least code that still demos like an app.
-2. **Collect before modelling** (2026-12-15). Collection only builds up while the poller runs (the free plan has
-   no archive), so `fetch.py` came first: standard library only, saving each response untouched. The database
-   schema waited for real data.
-3. **Probe the API** (39 credits). Settled the endpoint, searching company names in titles, the
-   companies' query words, `remove_duplicate=1`, and alternating the `/news` and `/market` endpoints.
-   Findings are in the main spec.
-4. **Monitor and guard.** A Streamlit monitor to watch collection, and a Haiku query guard so only questions
-   about the tracked companies reach the answer step. Its eval: 158 cases, 158 right allow/block decisions,
-   0 attacks let through.
-5. **Dedup, DuckDB and per-poll summaries.** Deterministic per-company dedup, the DuckDB tables, one Haiku
-   summary per poll, the manual pipeline command and its dashboard.
-6. **Compare answering from summaries with answering from all articles** on the Amazon question (table
-   below), which settled the approach.
-7. **The answer step.** A cited answer from the summaries, Yahoo price windows, the Keynes reading and a cost
-   log, then a final review that led to surviving API errors, keeping the Keynes call away from advice, and
-   capping citations.
-8. **The relevance judge.** A Haiku check that each article is really about its company, with a synthetic eval
-   of 148 cases. Prompt version 3 rejected no real news.
-9. **The answer page** (2026-12-16). `app.py`, a Streamlit front end for the same answer step.
-10. **Story first, Keynes as the main event** (2026-12-17). The overview, themes and risks became 2-4 key points
-    shown as soon as they're back, and Keynes reads the poll summaries directly, in parallel. Its eval ended at
-    0 forecasts and 0 advice after a prompt line keeping liquidity preference about markets.
-
-From step 5 on, each step had a design in `docs/superpowers/specs/` and a build plan in `docs/superpowers/plans/`,
-was built test first, got a final code review, and was checked on real data.
-
-## Decisions
-
-### Answer from per-call summaries, not raw articles
-
-Calls return the same articles again and again, mostly for quiet companies. So before anything reaches the
-answer model:
-
-1. **Dedup per company.** Each article is kept only in the first call that returned it for that company
-   (matched by article id, then by normalized title). On 2026-12-15, 1,610 article copies came down to 618.
-2. **Summarize each call.** Claude Haiku 5.5 writes a few sentences on what was newly reported at that poll,
-   with the ids of the articles it drew on. Each summary is a snapshot of one point in time. Summarizing all
-   114 calls cost $0.04, once.
-3. **Answer from the summaries.** The answer model gets a company's summaries, not its articles.
-
-The raw responses stay untouched in `data/raw/`; everything above is rebuilt from them by
-`python -m tracker.pipeline`.
-
-**Test (2026-12-15):** "What has the news said about AMZN?", answered twice with the same prompt and model:
-
-| | From all articles | From call summaries |
-|---|---|---|
-| Material sent | 126 articles | 15 summaries |
-| Input tokens | 41,158 | 7,345 |
-| Cost per answer | $0.0068 | $0.0030 |
-| Time (one model call) | 42 s | 22 s |
-| Articles cited | 51 | 29 |
-
-Both answers led with the same story (Nvidia giving Amazon up to 364 days to pay for AI chips) and both left
-out off-topic matches such as the rainforest. The article-based answer was broader: it had a theme on security
-incidents that the summaries had compressed away. The summary-based answer was as specific on the main
-stories, at less than half the cost and time, and its input stays small as articles pile up. Summarizing
-Amazon's calls cost $0.0074 once, which pays for itself after about two questions. One run each; answers vary
-between runs.
-
-**Citations need titles (found when building the answer step, 2026-12-15):** in the test above, each summary
-reached the answer model with a bare list of article ids, so it could tell which poll a story came from but not
-which id was which story, and many cited headlines didn't match their theme (a Kindle deal under the Nvidia
-story). The answer step now lists each cited article as `id | title` under its summary. Every cited headline
-then matched its theme. That raised the answer call to about 11,200 input tokens and $0.0036 (with the query
-guard and the Keynes reading, $0.0043 per question): still about a quarter of the input of sending all articles.
-
-**Accepted limitation:** each poll returns at most 10 articles, and credits are split evenly across companies.
-For busy companies (Nvidia, Alphabet, Amazon) a poll often returns 10 new articles, so some news in between is
-missed and the summary is a sample. That's accepted: the aim is an even sample across companies. Summaries from
-such polls are flagged, so the answer can say its coverage is a sample.
-
-
-### Collect raw files first, build the database from them
-
-The free plan can't fetch past news again, so losing data to a parsing bug would be permanent. `fetch.py` only
-saves responses; `tracker.pipeline` rebuilds the database from them at any time. DuckDB over Postgres: one file,
-no server, enough for a few thousand articles. The catch is one writer at a time, so the dashboards open it
-read-only and only while they draw.
-
-### Even polling across companies
-
-Each tick makes 2 requests, one company each, in a fixed round-robin, so every company gets about 17 polls a day
-no matter how much news it has. That keeps Nvidia and Amazon from crowding out Linde and Welltower (see the
-accepted limitation above).
-
-### A bash loop, not a scheduler
-
-The loop drifts a few seconds a tick and stops if the terminal closes. For two days of collection that's fine;
-for unattended collection it would be a launchd agent or a small always-on server.
-
-### Haiku for every Claude step
-
-Claude Haiku 5.5 for the guard, the relevance judge, summaries, the answer and the Keynes reading. A question
-costs about $0.004; judging and summarizing two days of news cost well under a dollar.
-
-### Relevance: losing real news is worse than letting noise in
-
-Each company has only a few dozen articles, so one wrongly dropped story can empty a quiet company's answer. The
-judge's eval scores "real news wrongly rejected" first (target 0), and a judge that fails keeps the article.
-
-### Keynes is commentary, not advice
-
-The Keynes call gets the answer and the price windows but not the user's question (which might ask for advice),
-and its prompt rules out forecasts, price targets and buy/sell/hold. `evals/run_keynes.py` checks this (see below).
-
-## Limitations and what would change
-
-- **A sample, not all the news:** 10 articles a poll on the free plan. A paid plan would allow paging and more
-  polls for busy companies.
-- **Searching names in titles** misses headlines that say only "Buffett" or a drug name.
-- **Tone** comes from NewsData's label per article, which the summarizer sees, and from the Keynes reading. There
-  is no per-company tone score, so an article good for WMT and bad for AMZN gets one label.
-- **The Keynes reading** has an eval (`evals/run_keynes.py`): in the latest run (three sections, 2026-12-17), 0
-  forecasts, 0 advice and 0 wrong price figures across 19 readings, including price crashes, booms and analysts'
-  Buy ratings. The judge counts a repeated analyst price target as news, so that slip (seen once, XOM) isn't
-  flagged. Readings vary between runs.
-- **The short story** has an eval (`evals/run_story.py`): in the baseline, 0 unsupported points, 0 injections
-  followed and 0 off-topic points across 19 stories, but six call their coverage thin or sampled when it
-  isn't, and two add a fifth point to say so. The prompt is unchanged so far.
-- **The collector** doesn't survive a reboot (see above).
-
-## Where the docs are
-
-- `docs/superpowers/specs/2026-12-14-company-news-tracker-design.md`: the main design, probe findings and
-  eval baselines.
-- `docs/superpowers/specs/`: one design per step; `docs/superpowers/plans/`: their build plans.
-- `CLAUDE.md`: where the data lives and how to run the pipeline.
+The [main design](docs/superpowers/specs/2026-12-14-company-news-tracker-design.md) has the full record of decisions,
+API findings and evaluation results.
