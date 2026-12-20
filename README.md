@@ -1,14 +1,16 @@
-# Company news tracker
+# What would Keynes say?
 
 Ask what the news has said about a company, and get the story in a few key points, its share price, and a playful
 reading by John Maynard Keynes.
 
-> **What has the news said about GE Aerospace?**
+You can ask about 11 companies: Nvidia, Berkshire Hathaway, Alphabet, Eli Lilly, Amazon, GE Aerospace, Walmart,
+ExxonMobil, NextEra Energy, Linde and Welltower.
 
-<img src="assets/keynes_sketch.png" alt="Sketch of John Maynard Keynes" width="160">
+<img src="docs/keynes_talk.svg" alt="A reader asks: What has the news said about GE Aerospace? A sketch of John Maynard Keynes answers in three speech bubbles, one each for the beauty contest, animal spirits and liquidity preference." width="800">
 
-> **Keynes at the Ohio Engine Works: A Playful Reading**
->
+<details>
+<summary>Read his full answer to "What has the news said about GE Aerospace?"</summary>
+
 > **The beauty contest**: Keynes argued that prices often reflect not what a thing is worth but what investors believe
 > others will believe it is worth. The news here is mostly good-news plumbing: a $350 million military engine campus,
 > about 200 to 250 jobs, a Godrej tubing contract, and Larry Culp expressing "very high confidence" over a GE9X seal
@@ -28,19 +30,15 @@ reading by John Maynard Keynes.
 >
 > *This is a playful reading for fun, not financial advice.*
 
-<sub>A real reading, unedited, from [this eval run](evals/results/keynes_20261217T204721Z.jsonl): news collected
-December 15-16, 2026, prices as of December 17.</sub>
-
-The 11 companies: Nvidia, Berkshire Hathaway, Alphabet, Eli Lilly, Amazon, GE Aerospace, Walmart, ExxonMobil,
-NextEra Energy, Linde and Welltower.
+</details>
 
 ## The strategy
 
 ```mermaid
 flowchart TD
-    A["1. Sample the news evenly<br>2 polls every 15 minutes, one company each"] --> B["2. Drop repeats, then judge<br>each article's relevance"]
+    A["1. Sample the news evenly:<br>Two polls every fifteen minutes, one company each"] --> B["2. Drop repeats, then judge<br>each article's relevance"]
     B --> C["3. Summarize only the relevant<br>articles from each poll"]
-    C --> D["4. News story<br>2-4 key points"]
+    C --> D["4. News story:<br>2-4 key points"]
     C --> E["5. Keynes reading"]
     P["Yahoo share prices"] --> E
 ```
@@ -86,11 +84,8 @@ that company's poll summaries from the last 24 hours of collection into 2-4 key 
 ### 5. Ask Keynes
 
 At the same time, Claude reads the same summaries alongside the share price over 3 months, 1 year and 5 years, and
-answers as Keynes in three sections:
-
-- **The beauty contest:** what does the crowd think the crowd thinks?
-- **Animal spirits:** is the company confident enough to spend, and does that add to effective demand?
-- **Liquidity preference:** does the market want to hold shares like this, or keep its money in cash?
+answers as Keynes in three sections: the beauty contest, animal spirits and liquidity preference. On the page, an info
+icon beside each section opens a short description of the idea.
 
 Keynes never sees the user's question, which might ask for advice. He may not forecast prices or say what to buy or
 sell.
@@ -166,7 +161,7 @@ erDiagram
         varchar slot
         timestamptz fetched_at
         varchar[] given_ids "articles it was written from"
-        boolean possibly_truncated "only a sample"
+        boolean possibly_truncated "all 10 articles were new"
         varchar summary
         integer summary_version
     }
