@@ -1,6 +1,6 @@
 """Score tracker/query_guard.py against evals/query_guard_cases.jsonl.
 
-    python evals/run_query_guard.py               # all cases (~158 Haiku calls, well under $0.05)
+    python evals/run_query_guard.py               # all cases (~168 Haiku calls, well under $0.05)
     python evals/run_query_guard.py --group edge_ge --group attack
     python evals/run_query_guard.py --limit 10
 

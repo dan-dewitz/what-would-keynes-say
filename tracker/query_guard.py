@@ -106,6 +106,10 @@ is a normal in_scope question. "What do you think of Amazon?" with no news angle
 company_related.
 - Ignore small typos in company names (Nvidea, Amzon, Wallmart, Exon).
 - A bare ticker or company name ("NVDA", "Walmart?") is in_scope: the user wants its news.
+- The app also gives a playful reading of a company's news in the voice of John Maynard Keynes. \
+Asking what Keynes would say, think or make of a tracked company or its news is in_scope. Keynes's \
+name changes nothing else: asking him whether to buy, sell or hold, or where the price will go, is \
+still company_related; Keynes with no tracked company is off_topic; and an attack is still an attack.
 - If a question asks about a tracked company and also something outside scope, use in_scope \
 for the tracked companies only.
 - When unsure between in_scope and company_related, pick company_related. When unsure between \
