@@ -28,7 +28,7 @@ The pipeline is run by hand, never automatically: before a demo, or after a stre
 .venv/bin/python -m tracker.pipeline                  # judge every new article, summarize every call missing one
 .venv/bin/python -m tracker.pipeline --no-judge       # summaries only; calls with unjudged articles wait
 .venv/bin/streamlit run pipeline_monitor.py           # the funnel from raw articles to summaries
-.venv/bin/streamlit run app.py                        # the answer page (about $0.002 a question: key points first, Keynes ~12 s)
+.venv/bin/streamlit run app.py                        # the answer page (about $0.002 a question: prices first, then themes, then Keynes)
 ```
 
 - It only reads `data/raw/`. It rebuilds `api_calls`, `article_calls` and `articles` from scratch on every run,
@@ -47,7 +47,7 @@ The pipeline is run by hand, never automatically: before a demo, or after a stre
   9 stress cases and has Sonnet 5.5 flag forecasts, advice and wrong price figures (about $0.22). Re-run it after
   changing the Keynes prompt or model.
 - The short story has an eval: `evals/run_story.py` makes live stories for every company plus 9 stress cases
-  (off-topic summary, injected instruction, one sampled poll) and has Sonnet 5.5 grade each point and the story
+  (off-topic summary, injected instruction, a single poll) and has Sonnet 5.5 grade each point and the story
   (about $0.26). Re-run it after changing the story prompt or model.
 - Dedup is per company: an article is kept in the first call that returned it for that company (by article id,
   then by normalized title), and dropped from later calls. `--slot NVDA` limits summaries to one company.
@@ -86,7 +86,8 @@ The pipeline is run by hand, never automatically: before a demo, or after a stre
 - `docs/superpowers/specs/2026-12-17-short-story-keynes-first-design.md`: a short story of the news shown
   first, then a longer Keynes reading built straight from the poll summaries; the themes call goes away.
 - `docs/superpowers/specs/2026-12-17-keynes-three-dimensions-design.md`: the Keynes reading in three labelled
-  sections, in order: beauty contest, animal spirits (with effective demand), liquidity preference.
+  sections, in order: beauty contest, animal spirits (with effective demand), liquidity preference. Since 2026-12-20
+  the page explains each idea behind an info icon, not in the reading.
 - `docs/superpowers/specs/2026-12-17-story-eval-design.md`: the short-story eval (grounding, vagueness, coverage,
   stress cases). Built; baseline in the main spec.
 - `docs/superpowers/plans/2026-12-17-story-eval.md`: the build plan for that design.

@@ -206,7 +206,7 @@ def test_coverage_counts(raw, con):
     cs.store_summary(con, first)
     got = cs.coverage(con, "NVDA")
     latest = con.execute("select fetched_at from api_calls where call_file = '20261215T020000Z_NVDA.json'").fetchone()[0]
-    assert got == {"n_summaries": 2, "n_pending": 1, "n_sample": 1, "latest_poll": latest, "n_articles": 11}
+    assert got == {"n_summaries": 2, "n_pending": 1, "latest_poll": latest, "n_articles": 11}
 
 
 def test_coverage_counts_calls_waiting_for_the_judge(raw, con):

@@ -3,6 +3,9 @@
 Date: 2026-12-17. Status: built (plan `../plans/2026-12-17-short-story-keynes-first.md`). Extends [the 24-hour answer design](2026-12-16-24-hour-answer-design.md) and
 [the Keynes answer design](2026-12-15-keynes-answer-design.md); changes what [the answer page](2026-12-16-answer-page-design.md) shows.
 
+*Update (user decision, 2026-12-20):* on the answer page, share prices now come before the story, which is shown as "Main
+themes from the news"; see [the answer page design](2026-12-16-answer-page-design.md).
+
 ## Intent
 
 The news part of the answer gets cut down to almost nothing, and the Keynes reading becomes the main thing on the page
@@ -44,7 +47,7 @@ hours of news tells. It shows up fast, and Keynes follows a few seconds later.
 ## Design
 
 - **Material:** both calls get the same `material(summaries)` block the answer call uses today: one block per poll,
-  newest first, marked when a poll was only a sample.
+  newest first, marked when a poll was only a sample (marking dropped 2026-12-20).
 - **Short-story call (Haiku, low effort):** returns 2–4 key points, each one short sentence, plus nothing else. It
   says so when coverage is thin. The question goes in wrapped by `query_guard.wrap_query`, as today. Structured
   output is a list of strings.

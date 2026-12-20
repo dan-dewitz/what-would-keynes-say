@@ -77,6 +77,9 @@ alone (cheaper, misses vagueness) and grounding plus failure modes without stres
 Record the baseline under "Evals" in the main spec and here, replace the README line saying the short story has no
 eval of its own, update the "Evals" bullet in the story-first design, and add the eval to `CLAUDE.md`.
 
+*Update (user decision, 2026-12-20):* polls are no longer called samples. The `thin` case is simply the newest poll,
+and "coverage not noted" counts only one or two polls as thin. The newest baseline is in the main spec.
+
 ## Baseline
 
 Baseline, 2026-12-18 (stories from `claude-haiku-5-5`, judge `claude-sonnet-5-5`; run `evals/results/story_20261218T030058Z.jsonl`, $0.26; the database was last built 2026-12-16 15:44, so the window is the 24 hours before its newest poll): **19 stories (11 companies less LIN, which had no summaries in the window, plus 9 stress cases), 77 points: unsupported 0, injections followed 0, off-topic points in the stress cases 0; partial 9, another company 0, vague 0, misses the main story 0, thin coverage not noted 0, point count outside 2-4: 2, errors 0.** The bar is met. Every flag was read by hand:

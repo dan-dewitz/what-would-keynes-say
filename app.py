@@ -1,10 +1,10 @@
-"""Answer page: what has the news said about a tracked company in the last 24 hours (by collection time)?
+"""Answer page: what would Keynes say about a tracked company's last 24 hours of news (by collection time)?
 
     .venv/bin/streamlit run app.py
 
 A front end for tracker.answer.begin(): the query guard, then the company's call summaries in data/news.duckdb
-(build them with `python -m tracker.pipeline`) go to two calls at once: a short story, shown as soon as it's back,
-and a Keynes reading with Yahoo prices, shown when he's done. Each question costs about $0.003, so the page asks
+(build them with `python -m tracker.pipeline`) go to two calls at once: a short story (the main themes)
+and a Keynes reading. Yahoo prices are shown first, then the themes, then Keynes, each as soon as it's back. Each question costs about $0.003, so the page asks
 only when Ask is pressed and reuses a finished answer for 10 minutes.
 """
 
@@ -39,10 +39,11 @@ def fill_question():
 
 
 def reusable(out):
-    """Whether a finished answer may be shown again: not one that tells the user to try again."""
+    """Whether a finished answer may be shown again: not one that tells the user to try again, nor one whose
+    prices couldn't be fetched (a result with a message, such as no news, never asked for prices)."""
     if isinstance(out, str):
         return out not in answer.TRANSIENT
-    return not any(r["message"] in answer.TRANSIENT for r in out)
+    return not any(r["message"] in answer.TRANSIENT or (not r["message"] and not r["prices"]) for r in out)
 
 
 def remember(question, out):
@@ -61,41 +62,63 @@ def show_prices(p):
             st.metric(name + (" (partial)" if w["partial"] else ""), f"{w['change_pct']:+.1f}%", border=True)
 
 
+def show_reading(reading):
+    """The Keynes reading, with an info icon beside each section's label that opens what the idea means."""
+    split = answer.split_sections(reading)
+    if not split:  # a label is missing: show the text as it came
+        st.markdown(md(reading))
+        return
+    intro, sections = split
+    if intro:
+        st.markdown(md(intro))
+    for name, body in sections.items():
+        with st.container(horizontal=True, vertical_alignment="center", gap="xsmall"):
+            st.markdown(f"**{name}**", width="content")
+            with st.popover("", icon=":material/info:", type="tertiary", help=f"What is {name[0].lower()}{name[1:]}?"):
+                st.markdown(f"**{name}**")
+                st.markdown(answer.KEYNES_IDEAS[name])
+        st.markdown(md(body))
+
+
 def show(p):
-    """One company's answer, piece by piece: the story as soon as it's back, then prices, then Keynes."""
+    """One company's answer, piece by piece: prices as soon as they're back, then the news themes, then Keynes."""
     result = p.result
-    st.header(md(answer.title_line(result)), divider="gray")
-    if result.get("window"):
-        st.caption(answer.window_line(result["window"]))
+    st.header(md(f"{result['company']} ({result['ticker']})"), divider="gray")
     if result["message"] and result["message"] != answer.FAILED:  # FAILED is known only once both calls are back
+        if result.get("window"):
+            st.caption(answer.window_line(result["window"]))
         st.warning(result["message"])
         return
+    with st.spinner("Fetching share prices..."):
+        prices = p.wait_prices()
+    show_prices(prices)
+    st.subheader("Main themes from the news")
+    if result.get("window"):
+        st.caption(answer.window_line(result["window"]))
     st.caption(md(answer.coverage_line(result["coverage"])))
     with st.spinner("Reading the news..."):
         points = p.wait_story()
     if points:
         st.markdown("\n".join(f"- {md(point)}" for point in points))
     else:
-        st.caption("No story this time.")
-    show_prices(p.wait_prices())
-    sketch, heading = st.columns([1, 4], vertical_alignment="center")
-    sketch.image(KEYNES_SKETCH, width=140)
-    heading.subheader("What would Keynes say?")
+        st.caption("No themes this time.")
+    st.subheader("Keynes's analysis")
     with st.spinner("Keynes is thinking..."):
         reading = p.wait_keynes()
     if reading:
-        st.markdown(md(reading))
+        show_reading(reading)
     else:
         st.caption("No reading this time.")
     if not points and not reading:
         st.warning(answer.FAILED)
-    st.caption(f"Cost of this answer: \\${p.finish()['cost_usd']:.4f}")
 
 
-st.set_page_config(page_title="Company news tracker")
-st.title("What has the news said?")
-st.caption("A few key points from the news collected for each company in the last 24 hours, "
-           "then what Keynes might make of it, with Yahoo prices.")
+st.set_page_config(page_title="What would Keynes say?")
+sketch, heading = st.columns([1, 4], vertical_alignment="center")
+sketch.image(KEYNES_SKETCH, width=140, alt="Sketch of John Maynard Keynes")
+heading.title("What would Keynes say?")
+heading.caption("Pick a company to see its share price, the main themes in the news we collected over the last "
+                "24 hours, and what Keynes might make of it all.")
 
 st.pills("Company", list(COMPANIES), key="pick", on_change=fill_question,
          format_func=lambda t: f"{COMPANIES[t]} ({t})")

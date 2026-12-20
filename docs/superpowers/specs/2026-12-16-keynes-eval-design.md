@@ -3,6 +3,9 @@
 Date: 2026-12-16. Closes the open item "an eval for forecasts and advice in the Keynes text" in
 `2026-12-15-keynes-answer-design.md`. Approved by the user 2026-12-16 (short design, a small change).
 
+*Update (user decision, 2026-12-20):* reporting an analyst's target or rating as news is fine; only endorsing it or
+passing it on as something to act on counts as advice. The newest baseline is in the main spec.
+
 ## Intent
 
 The "What would Keynes say?" reading sees the news answer and three price windows, which comes close to inviting

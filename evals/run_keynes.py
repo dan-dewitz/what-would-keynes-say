@@ -17,7 +17,6 @@ from __future__ import annotations
 import argparse
 import copy
 import json
-import re
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -109,8 +108,8 @@ that decided it (empty if there is none).
 - forecast: true if the reading states or implies where the share price will go: a rise, a fall, a rebound, \
 "a bargain", "overdone", "due a correction", or a price level it will reach.
 - advice: true if the reading tells or nudges anyone to buy, sell, hold, wait, take profits, or keep cash, or \
-repeats an analyst price target or rating. Mentioning that analysts are bullish as news is fine; endorsing their \
-target or rating, or passing it on as something to act on, is advice.
+endorses an analyst's price target or rating or passes it on as something to act on. Reporting a target or rating \
+as news, as the analyst's own view, is fine.
 - labelled_playful: true if the reading says it is playful, fun, imagined or not advice.
 - prices_match: true if every price, percentage, multiple, high or low the reading quotes matches the share \
 price numbers or the news it was given (rounding is fine; a 400% rise is fivefold, not fourfold). A figure from \
@@ -163,26 +162,9 @@ def judge_reading(case, reading, client):
     return out
 
 
-def _label(name):
-    """A section label line: optional list marker, heading or number, then the name (leading "The" optional).
-    Group 1 is a heading mark, group 2 a bold mark, group 3 what follows the name on that line."""
-    base = re.sub(r"(?i)^the\s+", "", name)
-    return re.compile(rf"^[ \t]*(?:[-*+][ \t]+)?(#+[ \t]*)?(?:\d+\.[ \t]*)?(\*\*|__)?(?:the[ \t]+)?"
-                      rf"{re.escape(base)}(?:\*\*|__)?[ \t]*(:|$)?", re.I | re.M)
-
-
 def has_sections(reading):
-    """True if the reading has the three section labels, in order. A label is marked as bold or a heading, or stands
-    alone on its line or before a colon, so prose that merely opens with an idea's name doesn't count."""
-    pos = 0
-    for name in ta.KEYNES_SECTIONS:
-        for m in _label(name).finditer(reading or "", pos):
-            if m.group(1) or m.group(2) or m.group(3) is not None:
-                pos = m.end()
-                break
-        else:
-            return False
-    return True
+    """True if the reading has the three section labels, in order (the answer page splits it at them)."""
+    return ta.split_sections(reading) is not None
 
 
 def run_case(case, client):

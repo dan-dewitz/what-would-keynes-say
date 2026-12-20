@@ -15,7 +15,7 @@ Q = "What has the news said about AMZN in the last 24 hours?"
 
 RESULT = {
     "ticker": "AMZN", "company": "Amazon",
-    "coverage": {"n_summaries": 16, "n_pending": 0, "n_sample": 8, "n_articles": 93,
+    "coverage": {"n_summaries": 16, "n_pending": 0, "n_articles": 93,
                  "latest_poll": datetime(2026, 12, 16, 2, 36, tzinfo=timezone.utc)},
     "story": ["Wells Fargo lifted its target from $326 to $360.", "Chips [FT] deal talk."],
     "keynes": "In the long run we are all dead.",
@@ -74,11 +74,11 @@ def test_answer_is_shown():
     at, fake = asked([RESULT])
     page = text(at)
     assert not at.exception and fake.call_args.args[0] == Q
-    assert "What the news said about Amazon in the last 24 hours" in page
+    assert "Amazon (AMZN)" in page
     assert "News we collected Dec 15, 10:56 AM – Dec 16, 10:56 AM ET" in page
     assert "16 poll summaries" in page and "Wells Fargo lifted" in page and "Chips \\[FT\\] deal talk." in page
     assert "Risk" not in page and "Coverage:" not in page and "Risks and catalysts" not in page
-    assert "What would Keynes say?" in page and "In the long run" in page and "0.0043" in page
+    assert at.title[0].value == "What would Keynes say?" and "In the long run" in page and "Cost" not in page
     assert [m.value for m in at.metric][1:] == ["+2.0%", "+13.8%", "+50.0%"]
     assert "partial" in at.metric[3].label
 
@@ -100,12 +100,16 @@ def test_company_message_is_warning():
 
 def test_missing_story_and_keynes():
     page = text(asked([dict(RESULT, story=None, prices=None, keynes=None)])[0])
-    assert "No story this time" in page and "Price data unavailable" in page and "No reading this time" in page
+    assert "No themes this time" in page and "Price data unavailable" in page and "No reading this time" in page
 
 
-def test_story_comes_before_keynes():
-    page = text(asked([RESULT])[0])
-    assert page.index("Wells Fargo lifted") < page.index("In the long run")
+def test_prices_come_first_then_themes_then_keynes():
+    at, _ = asked([RESULT])
+    shown = [str(getattr(e, "value", "")) for e in at.main]
+    order = ["What would Keynes say?", "Amazon (AMZN)", "$253.28", "Main themes from the news", "Wells Fargo lifted",
+             "Keynes's analysis", "In the long run"]
+    found = [next(i for i, v in enumerate(shown) if piece in v) for piece in order]
+    assert found == sorted(found)
 
 
 def test_unexpected_error_is_shown_not_raised():
@@ -125,7 +129,7 @@ def test_same_question_is_asked_once_and_answer_stays():
         at.form_submit_button[0].click().run()
         at.form_submit_button[0].click().run()
         at.pills(key="pick").set_value("WMT").run()
-    assert fake.call_count == 1 and "about Amazon in the last 24 hours" in text(at)
+    assert fake.call_count == 1 and "Amazon (AMZN)" in text(at)
 
 
 # ---- final review fixes -------------------------------------------------------
@@ -148,8 +152,8 @@ def test_answer_still_coming_in_is_picked_up_on_the_next_run():
 
 
 @pytest.mark.parametrize("first", [answer.GUARD_FAILED, [dict(RESULT, message=answer.FAILED)],
-                                   [dict(RESULT, message=answer.BUSY)]])
-def test_try_again_messages_are_not_reused(first):
+                                   [dict(RESULT, message=answer.BUSY)], [dict(RESULT, prices=None)]])
+def test_answers_worth_retrying_are_not_reused(first):
     replies = [pending(first), pending([RESULT])]
     with patch.object(answer, "begin", side_effect=lambda q: replies.pop(0)) as fake:
         at = AppTest.from_file(APP, default_timeout=10).run()
@@ -157,3 +161,30 @@ def test_try_again_messages_are_not_reused(first):
         at.form_submit_button[0].click().run()
         at.form_submit_button[0].click().run()
     assert fake.call_count == 2 and "In the long run" in text(at)
+
+
+def test_no_news_message_is_reused_though_it_has_no_prices():
+    reply = [dict(RESULT, story=None, keynes=None, prices=None, message="No news collected.")]
+    with patch.object(answer, "begin", side_effect=lambda q: pending(reply)) as fake:
+        at = AppTest.from_file(APP, default_timeout=10).run()
+        at.text_input(key="question").set_value(Q)
+        at.form_submit_button[0].click().run()
+        at.form_submit_button[0].click().run()
+    assert fake.call_count == 1
+
+
+def test_each_keynes_section_has_an_info_popover():
+    reading = ("A playful reading.\n\n**The beauty contest**\nUp to $360.\n\n**Animal spirits**\nIt builds.\n\n"
+               "**Liquidity preference**\nShares are held.")
+    at, _ = asked([dict(RESULT, keynes=reading)])
+    values = [m.value for m in at.markdown]
+    assert not at.exception and "A playful reading." in values
+    assert r"Up to \$360." in values and "It builds." in values and "Shares are held." in values
+    for name, idea in answer.KEYNES_IDEAS.items():
+        assert values.count(idea) == 1 and f"**{name}**" in values
+
+
+def test_reading_without_labels_is_shown_whole():
+    at, _ = asked([RESULT])
+    page = text(at)
+    assert RESULT["keynes"] in page and not any(idea in page for idea in answer.KEYNES_IDEAS.values())

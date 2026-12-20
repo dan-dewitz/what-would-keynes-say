@@ -157,13 +157,11 @@ with st.container(border=True):
         shown = summaries.assign(
             called=summaries.fetched_at.map(et),
             published=[f"{et(a)} – {et(b)}" for a, b in zip(summaries.pub_date_min, summaries.pub_date_max)],
-            sample=summaries.possibly_truncated.map(lambda t: "Yes: all 10 new, may have missed some" if t else "No"),
-        )[["called", "published", "n_articles", "sample", "summary", "cost_usd"]]
+        )[["called", "published", "n_articles", "summary", "cost_usd"]]
         st.dataframe(
             shown, hide_index=True, row_height=120,
             column_config={
                 "called": "Call (ET)", "published": "Published (ET)", "n_articles": "Articles",
-                "sample": "Coverage is a sample?",
                 "summary": st.column_config.TextColumn("Summary", width="large"),
                 "cost_usd": st.column_config.NumberColumn("Cost ($)", format="%.5f"),
             },

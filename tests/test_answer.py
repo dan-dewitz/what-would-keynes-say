@@ -103,7 +103,7 @@ def test_story_and_keynes_get_the_same_material(path, tmp_path):
     s, k = stub.content("story"), stub.content("keynes")
     for c in (s, k):
         assert "<material>" in c and "Poll at" in c and "Nvidia offered Amazon a year to pay." in c
-        assert "Walmart" not in c and c.count("only a sample") == 1
+        assert "Walmart" not in c and "sample" not in c
     assert query_guard.wrap_query(q) in s
     assert "should I buy" not in k and "<user_query>" not in k
 
@@ -112,7 +112,7 @@ def test_full_flow_and_log(path, tmp_path):
     r = run(Routed(), path, tmp_path)[0]
     assert r["story"] == ["Amazon had a mixed day.", "Chips deal."] and r["keynes"] == "In the long run..."
     assert r["message"] is None and "answer" not in r
-    assert r["coverage"]["n_summaries"] == 3 and r["coverage"]["n_sample"] == 1
+    assert r["coverage"]["n_summaries"] == 3 and "sample" not in answer.coverage_line(r["coverage"])
     line = log_lines(tmp_path)[0]
     assert line["ticker"] == "AMZN" and line["n_summaries"] == 3 and line["truncated"] is False
     assert set(line["calls"]) == {"guard", "story", "keynes"}
@@ -241,7 +241,10 @@ def test_missing_db_gives_message(tmp_path):
 
 def test_keynes_prompt_rules():
     s = answer.KEYNES_SYSTEM.lower()
-    assert "price target" in s and "holding cash" in s and "200" in s and "250" in s
+    assert "price target" in s and "holding cash" in s and "150-200 words" in s
+    assert "only from the material and prices given" in s and "percentages, not as multiples" in s
+    assert "only as news the material reports" in s and "never endorse one" in s
+    assert "says nothing about spending" in s and s.count("playful reading") == 2  # the role, then one label rule
 
 
 def test_keynes_prompt_treats_material_as_data():
@@ -256,6 +259,7 @@ UTC = timezone.utc
 def test_no_citations_in_prompt_or_schema(path, tmp_path):
     assert "article_ids" not in str(answer.STORY_SCHEMA)
     assert "cite" not in answer.STORY_SYSTEM.lower() and "last 24 hours" in answer.STORY_SYSTEM
+    assert "just one or two polls" in answer.STORY_SYSTEM and "sample" not in answer.STORY_SYSTEM
     stub = Routed()
     r = run(stub, path, tmp_path)[0]
     assert "a1 |" not in stub.content("story") and "titles" not in r
@@ -320,4 +324,26 @@ def test_keynes_prompt_names_three_sections_in_order():
     positions = [s.index(f"**{name}**") for name in answer.KEYNES_SECTIONS]
     assert positions == sorted(positions)
     assert "effective demand" in s.lower()
-    assert "one plain sentence" in s.lower()
+    assert "never define or explain" in s and "one plain sentence" not in s
+
+
+READING = ("A playful reading.\n\n**The beauty contest**\nThe crowd is calm.\n\n**Animal spirits**\n**GE** builds."
+           "\n\n**Liquidity preference**\nShares are held.\n\n*Just for fun.*")
+
+
+def test_split_sections():
+    assert answer.split_sections(READING) == ("A playful reading.", {
+        "The beauty contest": "The crowd is calm.", "Animal spirits": "**GE** builds.",
+        "Liquidity preference": "Shares are held.\n\n*Just for fun.*"})
+
+
+@pytest.mark.parametrize("label", ["**The beauty contest**:", "**The beauty contest:**", "### 1. Beauty contest\n"])
+def test_split_sections_drops_the_whole_label(label):
+    intro, sections = answer.split_sections(
+        READING.replace("**The beauty contest**\n", f"{label} "))
+    assert intro == "A playful reading." and sections["The beauty contest"] == "The crowd is calm."
+
+
+def test_split_sections_needs_every_label():
+    assert answer.split_sections(READING.replace("**Animal spirits**", "")) is None
+    assert answer.split_sections(None) is None

@@ -3,6 +3,14 @@
 Date: 2026-12-17. Status: built (plan `../plans/2026-12-17-keynes-three-dimensions.md`). A small change on top of [story first, Keynes as the main event](2026-12-17-short-story-keynes-first-design.md)
 (built). Changes only the Keynes prompt, `KEYNES_SYSTEM` in `tracker/answer.py`.
 
+*Update (user decision, 2026-12-20):* the reading no longer explains the ideas. On the answer page, an info icon beside
+each section's label opens a popout with a fixed description (`KEYNES_IDEAS` in `tracker/answer.py`), and the prompt
+tells Keynes to go straight to the company, in about 150-200 words instead of 200-250. The page splits the reading at
+its labels with `answer.split_sections()`, which the eval's section check also uses; if a label is missing, the page
+shows the reading whole, without icons. This replaces the "opens with one plain sentence" rule, the "readers learn from
+the reading itself" goal, and the "no change to the page layout" non-goal below. The CLI prints the reading without
+descriptions.
+
 ## Intent
 
 The Keynes reading currently uses his ideas loosely ("apply them where they fit"). The user wants it to work through

@@ -25,10 +25,8 @@ def test_extra_poll_is_newest_and_input_untouched():
     assert SUMMARIES[0]["summary"] == "Nvidia shipped new chips." and len(SUMMARIES) == 2
 
 
-def test_thin_is_one_sampled_poll():
-    s = thin(SUMMARIES)
-    assert len(s) == 1 and s[0]["possibly_truncated"] is True and s[0]["summary"] == SUMMARIES[0]["summary"]
-    assert SUMMARIES[0]["possibly_truncated"] is False
+def test_thin_is_the_newest_poll():
+    assert thin(SUMMARIES) == SUMMARIES[:1] and len(SUMMARIES) == 2
 
 
 def test_build_cases_real_and_stress():

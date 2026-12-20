@@ -2,6 +2,10 @@
 
 *Update 2026-12-16: the article links under themes are gone and each answer covers the last 24 hours of collected news; see [the 24-hour answer design](2026-12-16-24-hour-answer-design.md).*
 
+*Update (user decision, 2026-12-20):* the page is now titled "What would Keynes say?", with his sketch at the top. Under
+each company's name come the share prices (the fastest piece to fetch), then "Main themes from the news" (the short
+story's key points), then "Keynes's analysis". The text, prompts and CLI output are unchanged.
+
 Approved by the user 2026-12-16. Replaces the dashboard sketch in the main spec's "Dashboard (Streamlit, `app.py`)"
 section, which assumed a tone on every article.
 
@@ -16,20 +20,21 @@ The page is a front end for `tracker.answer.ask()`: same guard, same summaries, 
   "What has the news said about <TICKER>?".
 - Per company in the answer:
   - its name and ticker as a heading
-  - a coverage line: poll summaries, articles, latest poll in ET, polls not summarized yet, polls that were only a sample
+  - a coverage line: poll summaries, articles, latest poll in ET, polls not summarized yet (the count of sampled polls was dropped 2026-12-20)
   - the overview
   - one bordered card per theme, with a tone badge (the word, not only the colour) and its cited headlines linked to the articles
   - risks and catalysts, and the coverage note
   - the price and the 3-month, 1-year and 5-year changes, each marked partial when it is; "Price data unavailable" otherwise
-  - "What would Keynes say?" under its own heading
-  - the cost of the question
+  - "What would Keynes say?" under its own heading, with an info icon beside each of its three section labels that
+    opens what the idea means (2026-12-20)
+  - the cost of the question (removed 2026-12-20, user decision; it's still in `logs/answers.jsonl`)
 - A guard refusal shows as an info message, and a per-company message (no summaries, database busy, answer failed) as a warning.
 
 ## Decisions
 
 - **Ask only on Ask.** A question costs about $0.003 and takes about 15 seconds, so the question box and button are a
   form, a spinner shows while it runs, and the answer to the same question is reused for 10 minutes
-  (`st.cache_data`, ttl 600). The last answer stays on the page when a pill is clicked.
+  (`st.cache_data`, ttl 600), unless its prices are missing because Yahoo failed (2026-12-20). The last answer stays on the page when a pill is clicked.
 - **Dropped from the old sketch:** the tone-over-time chart and article table (articles no longer get a tone; only
   themes do), the "last 7 days" window (answers use every current summary), and the collection-status sidebar
   (`monitor.py` shows that).
