@@ -21,13 +21,11 @@ The full answer to "What has the news said about Nvidia?", asked on December 21,
 - Nvidia is partnering with Sheba on an AI health project that will process data from 10,000 Sderot residents to
   predict future medical conditions.
 
-**Share price** (NVDA, from Yahoo Finance: $141.22 at the close on December 18, 2026)
+**Share price** (NVDA, from Yahoo Finance)
 
-| Window | Start | Change | High | Low |
-|---|---|---|---|---|
-| 3 months | $227.02 | -37.8% | $238.86 | $119.22 |
-| 1 year | $173.46 | -18.6% | $238.86 | $119.22 |
-| 5 years | $27.56 | +412.5% | $238.86 | $11.17 |
+| Price on 2026-12-18 | 3 months | 1 year | 5 years |
+|---|---|---|---|
+| $141.22 | -37.8% | -18.6% | +412.5% |
 
 <details>
 <summary>Read Keynes's full reading</summary>
