@@ -384,12 +384,23 @@ def _et(t):
     return f"{t:%b} {t.day}, {t.hour % 12 or 12}:{t:%M %p}"
 
 
+def span_text(window):
+    """A window's span in Eastern time: "Dec 15, 10:56 AM – Dec 16, 10:56 AM ET"."""
+    return f"{_et(window['start'])} – {_et(window['end'])} ET"
+
+
 def window_line(window):
-    """The span an answer covers, by collection time: "News we collected Dec 15, 10:56 AM – Dec 16, 10:56 AM ET"."""
-    return f"News we collected {_et(window['start'])} – {_et(window['end'])} ET"
+    """The span an answer covers, by collection time: "News we collected Dec 15, 10:56 AM – Dec 16, 10:56 AM ET".
+    A window stepped back k days says so first: "No news in the last 24·k hours. Showing news we collected ..."."""
+    k = window.get("days_back", 0)
+    if k:
+        return f"No news in the last {24 * k} hours. Showing news we collected {span_text(window)}"
+    return f"News we collected {span_text(window)}"
 
 
 def title_line(result):
+    if (result.get("window") or {}).get("days_back", 0):
+        return f"The most recent news about {result['company']}"
     return f"What the news said about {result['company']} in the last 24 hours"
 
 

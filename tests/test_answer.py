@@ -326,6 +326,23 @@ def test_window_line_format():
     assert answer.window_line(w) == "News we collected Dec 5, 9:05 AM – Dec 6, 9:05 AM ET"
 
 
+def test_window_line_steps_back():
+    w = {"start": datetime(2026, 12, 19, 4, tzinfo=UTC), "end": datetime(2026, 12, 20, 4, tzinfo=UTC), "days_back": 2}
+    assert answer.window_line(w) == ("No news in the last 48 hours. "
+                                     "Showing news we collected Dec 18, 11:00 PM – Dec 19, 11:00 PM ET")
+
+
+def test_window_line_without_days_back_is_today():  # answers cached before the step-back change
+    w = {"start": datetime(2026, 12, 5, 14, 5, tzinfo=UTC), "end": datetime(2026, 12, 6, 14, 5, tzinfo=UTC)}
+    assert answer.window_line(w) == "News we collected Dec 5, 9:05 AM – Dec 6, 9:05 AM ET"
+
+
+def test_title_line_steps_back():
+    assert answer.title_line({"company": "Amazon", "window": {"days_back": 1}}) == "The most recent news about Amazon"
+    assert answer.title_line({"company": "Amazon", "window": None}) == (
+        "What the news said about Amazon in the last 24 hours")
+
+
 def test_title_line():
     assert answer.title_line({"company": "Amazon"}) == "What the news said about Amazon in the last 24 hours"
 
