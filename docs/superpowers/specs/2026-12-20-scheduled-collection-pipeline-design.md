@@ -1,6 +1,6 @@
 # Scheduled collection and pipeline (launchd)
 
-Date: 2026-12-20. Status: approved and built (2026-12-20); the fetch agent waits until the old bash loop is stopped. It replaces the bash loop in the main spec's "Polling and
+Date: 2026-12-20. Status: approved and built (2026-12-20); all three agents running since 2026-12-21 02:55 UTC. It replaces the bash loop in the main spec's "Polling and
 credit spending", and reverses "the pipeline is run by hand, never automatically" (CLAUDE.md, and the dedupe spec's
 non-goal "running the pipeline from the collector loop or on a schedule").
 
@@ -75,3 +75,5 @@ Running the pipeline by hand still works; if the scheduled run is in progress it
 - First scheduled pipeline run (kickstarted, 2026-12-21 02:29 UTC, exit 0): it loaded 473 calls, judged 500 articles
   and wrote 71 summaries for $0.11, no failures. The 500 cap left 265 articles of the 2026-12-16 to 12-18 backlog for
   the next hourly run, as designed.
+- The user stopped the bash loop and the fetch agent was loaded at 2026-12-21 02:55 UTC. Its first tick (kickstarted)
+  fetched NVDA and BRK.B, continuing the rotation where the loop left off (LIN, WELL), exit 0.

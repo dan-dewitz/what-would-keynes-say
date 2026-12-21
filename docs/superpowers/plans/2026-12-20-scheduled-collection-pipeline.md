@@ -21,8 +21,8 @@ project folder) and `install.sh` (install, status, uninstall).
   `KeepAlive`. Logs append to `logs/fetch.log` and `logs/pipeline_runs.log`.
 - [x] 3. `scheduling/install.sh`: render templates into `~/Library/LaunchAgents/`, `plutil -lint`, `launchctl bootout`
   any old copy, then `bootstrap`; `status` and `uninstall` subcommands.
-- [ ] 4. Install, `kickstart` fetch and pipeline once, and check both logs: a new raw file, a pipeline run that
+- [x] 4. Install, `kickstart` fetch and pipeline once, and check both logs: a new raw file, a pipeline run that
   catches up the 2026-12-16 to 12-18 backlog. Pipeline and awake done (2026-12-21 02:29 UTC); fetch
-  waits until the old bash loop is stopped.
+  done once the old bash loop was stopped (2026-12-21 02:55 UTC).
 - [x] 5. Docs: main spec (polling section), README (collection and pipeline steps, "How it was built"), CLAUDE.md
   (running the pipeline, design-doc list).
