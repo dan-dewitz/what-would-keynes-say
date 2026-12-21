@@ -56,7 +56,7 @@ The design below was the target. The build took a different order: collect first
 | Polling | 2 calls per tick to `/api/2/news` | 2 calls per tick, alternating `/news` and `/market` once per pass | User decision, see probe findings. | Keep. |
 | Tone | Claude score per (article, ticker) | NewsData's free `ai.sentiment` label per article, passed to the per-poll summarizer; the Keynes reading sets the news against the price moves | Free and already in every response. | No per-company Claude tone was built. See the Tone section. |
 | Relevance | Claude check per (article, ticker) | Haiku judge in `tracker/relevance.py`, run by the pipeline | Built and run on all articles (2026-12-16, prompt version 7). Accepted by the user as good enough for now. | Design: `2026-12-15-relevance-judge-design.md`. Baseline under "Evals". |
-| Answering | Per-call summaries, then an answer | Per-poll Haiku summaries made by the pipeline; at question time the query guard, then two calls in parallel over the last 24 hours of summaries: a short story (2-4 key points) and the Keynes reading with Yahoo prices (`tracker/answer.py`) | Answering from summaries cost less and kept the same lead story (test below). | Built. Designs: `2026-12-15-keynes-answer-design.md`, `2026-12-16-24-hour-answer-design.md`, `2026-12-17-short-story-keynes-first-design.md`, `2026-12-17-keynes-three-dimensions-design.md`. |
+| Answering | Per-call summaries, then an answer | Per-poll Haiku summaries made by the pipeline; at question time the query guard, then two calls in parallel over the last 24 hours of summaries: a short story (2-4 key points) and the Keynes reading with Yahoo prices (`tracker/answer.py`) | Answering from summaries cost less and kept the same lead story (test below). | Built. Designs: `2026-12-15-keynes-answer-design.md`, `2026-12-16-24-hour-answer-design.md`, `2026-12-20-step-back-window-design.md`, `2026-12-17-short-story-keynes-first-design.md`, `2026-12-17-keynes-three-dimensions-design.md`. |
 | Dashboard | Answer dashboard (`app.py`) | Three Streamlit pages: `app.py` (the answer page), `pipeline_monitor.py` (the funnel from raw articles to summaries) and `monitor.py` (collection) | The collection monitor was needed first. | Built. Answer page design: `2026-12-16-answer-page-design.md`. |
 | CLI | `tracker poll / ask / stats` | `fetch.py` run by launchd (was a bash loop); `python -m tracker.pipeline`; `python -m tracker.answer "..."` | No single `tracker` command was needed. | Keep. |
 
@@ -173,6 +173,8 @@ The context for answering questions is built in two steps: judge each article, t
 ### Answering "What has the news said about AMZN?"
 
 *Update (user decision, 2026-12-16):* the answer covers the last 24 hours of collected news and cites no articles. Design: [`2026-12-16-24-hour-answer-design.md`](2026-12-16-24-hour-answer-design.md).
+
+*Update (user decision, 2026-12-20):* a company with no news in the window steps back 24 hours at a time until it finds some, and the page says so. Design: [`2026-12-20-step-back-window-design.md`](2026-12-20-step-back-window-design.md).
 
 *Update (user decision, 2026-12-17):* the news part becomes a few key points on the story, shown first; the overview, themes and risks go away, and Keynes reads the poll summaries directly. Design: [`2026-12-17-short-story-keynes-first-design.md`](2026-12-17-short-story-keynes-first-design.md).
 

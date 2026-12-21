@@ -100,6 +100,8 @@ logs/backup.log` by hand.
 - `docs/superpowers/specs/2026-12-20-scheduled-collection-pipeline-design.md`: launchd agents for collection (every
   quarter hour), the pipeline (hourly, `--limit 500`) and caffeinate, replacing the bash loop and hand runs. Built.
 - `docs/superpowers/plans/2026-12-20-scheduled-collection-pipeline.md`: the build plan for that design.
+- `docs/superpowers/specs/2026-12-20-step-back-window-design.md`: when a company has no news in the last 24 hours,
+  the answer steps back a day at a time until it finds some, and the window line says so.
 
 New designs go in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` and their plans in
 `docs/superpowers/plans/YYYY-MM-DD-<topic>.md`. Link each new spec from the relevant section of the main spec,
