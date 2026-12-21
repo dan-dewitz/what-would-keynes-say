@@ -190,13 +190,16 @@ python3 -m venv .venv
 ant auth login
 ```
 
-Collect news every 15 minutes, until stopped:
+Collect news every 15 minutes and update the database every hour, from macOS launchd agents that start again after
+a restart (about $0.15 a day in Claude calls):
 
 ```bash
-mkdir -p logs && caffeinate -is bash -c 'while true; do python3 fetch.py >> logs/fetch.log 2>&1; sleep 900; done'
+scheduling/install.sh            # install the agents (fetch on the quarter hours, pipeline at :05, caffeinate)
+scheduling/install.sh status     # are they loaded, how did the last run end, last log lines
+scheduling/install.sh uninstall  # stop and remove them
 ```
 
-Build the database, judge the new articles and summarize the new polls:
+To build the database, judge the new articles and summarize the new polls by hand:
 
 ```bash
 .venv/bin/python -m tracker.pipeline
@@ -229,8 +232,9 @@ Run the tests, which make no network or Claude calls:
    a design and a build plan in [`docs/superpowers/`](docs/superpowers).
 4. **Answer from summaries, not articles.** On the same Amazon question, this cost less than half as much, took about
    half the time and led with the same story.
-5. **Keep the tools simple:** DuckDB because it is one file with no server, Streamlit for the pages, and a shell loop
-   for collection. The loop stops if the computer restarts, so long-running collection would need a proper scheduler.
+5. **Keep the tools simple:** DuckDB because it is one file with no server, Streamlit for the pages, and launchd for
+   collection and the pipeline. Collection began as a shell loop, which stopped quietly for two days, so it moved to
+   [launchd agents](docs/superpowers/specs/2026-12-20-scheduled-collection-pipeline-design.md).
 
 The [main design](docs/superpowers/specs/2026-12-14-company-news-tracker-design.md) has the full record of decisions,
 API findings and evaluation results.

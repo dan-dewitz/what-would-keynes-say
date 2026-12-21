@@ -20,7 +20,10 @@ Never delete, rewrite or move files in `data/raw/` or `data/probes/`. Treat them
 
 ## Running the pipeline
 
-The pipeline is run by hand, never automatically: before a demo, or after a stretch of collection.
+Since 2026-12-20, launchd runs collection and the pipeline (`scheduling/`, see the scheduling spec below):
+`fetch.py` on the quarter hours, `tracker.pipeline --limit 500` hourly at :05 (output in `logs/pipeline_runs.log`),
+and a `caffeinate -is` agent so the Mac doesn't sleep. `scheduling/install.sh status` shows whether they're running.
+Never run the old bash fetch loop alongside the fetch agent. The commands below still work by hand.
 
 ```bash
 .venv/bin/python -m tracker.pipeline --no-summaries   # load data/raw/ into DuckDB, dedup, apply stored verdicts (free)
@@ -91,6 +94,9 @@ The pipeline is run by hand, never automatically: before a demo, or after a stre
 - `docs/superpowers/specs/2026-12-17-story-eval-design.md`: the short-story eval (grounding, vagueness, coverage,
   stress cases). Built; baseline in the main spec.
 - `docs/superpowers/plans/2026-12-17-story-eval.md`: the build plan for that design.
+- `docs/superpowers/specs/2026-12-20-scheduled-collection-pipeline-design.md`: launchd agents for collection (every
+  quarter hour), the pipeline (hourly, `--limit 500`) and caffeinate, replacing the bash loop and hand runs. Built.
+- `docs/superpowers/plans/2026-12-20-scheduled-collection-pipeline.md`: the build plan for that design.
 
 New designs go in `docs/superpowers/specs/YYYY-MM-DD-<topic>-design.md` and their plans in
 `docs/superpowers/plans/YYYY-MM-DD-<topic>.md`. Link each new spec from the relevant section of the main spec,

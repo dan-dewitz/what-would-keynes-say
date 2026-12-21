@@ -32,7 +32,7 @@ files at any time.
 - A pipeline dashboard that shows, per company, the path from raw articles to what ends up summarized in the
   database.
 - Answers built only from the summaries that exist.
-- All of it started by hand with one command. No automation.
+- All of it started by hand with one command. No automation. *(Since 2026-12-20 launchd also runs it hourly: see [scheduled collection and pipeline](2026-12-20-scheduled-collection-pipeline-design.md).)*
 
 ## Non-goals
 

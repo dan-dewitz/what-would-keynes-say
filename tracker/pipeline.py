@@ -1,4 +1,4 @@
-"""Run by hand: load data/raw/ into DuckDB, dedup per company, judge relevance and summarize new calls with Haiku.
+"""Load data/raw/ into DuckDB, dedup per company, judge relevance and summarize new calls with Haiku.
 
     .venv/bin/python -m tracker.pipeline                 # everything
     .venv/bin/python -m tracker.pipeline --no-summaries  # load, dedup, apply stored verdicts only (free)
@@ -6,7 +6,8 @@
     .venv/bin/python -m tracker.pipeline --limit 3       # at most 3 judge calls and 3 summary calls
     .venv/bin/python -m tracker.pipeline --slot NVDA     # judge and summarize one company only
 
-Reads data/raw/ only. Rebuilds every table in data/news.duckdb except call_summaries and article_relevance.
+Run hourly by launchd (scheduling/), or by hand. Reads data/raw/ only. Rebuilds every table in data/news.duckdb
+except call_summaries and article_relevance.
 """
 
 import argparse

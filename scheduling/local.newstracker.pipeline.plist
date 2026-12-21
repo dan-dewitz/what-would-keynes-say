@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Template: scheduling/install.sh replaces __ROOT__ with the project folder. -->
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>local.newstracker.pipeline</string>
+  <key>ProgramArguments</key>
+  <array><string>/bin/sh</string><string>__ROOT__/scheduling/run_pipeline.sh</string></array>
+  <key>WorkingDirectory</key><string>__ROOT__</string>
+  <key>StartCalendarInterval</key>
+  <dict><key>Minute</key><integer>5</integer></dict>
+  <key>StandardOutPath</key><string>__ROOT__/logs/pipeline_runs.log</string>
+  <key>StandardErrorPath</key><string>__ROOT__/logs/pipeline_runs.log</string>
+</dict>
+</plist>
