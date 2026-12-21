@@ -397,3 +397,17 @@ def test_prompts_without_window_say_recent_news(path, tmp_path):
     answer.story("q", "AMZN", [], stub)
     answer.keynes_reading("AMZN", [], None, stub)
     assert "recent news" in stub.content("story") and "recent news" in stub.content("keynes")
+
+
+def test_window_counts_real_hours_across_dst():
+    from zoneinfo import ZoneInfo
+    chi = ZoneInfo("America/Chicago")  # DuckDB hands back local datetimes; clocks fell back on Nov 1
+    end = datetime(2026, 11, 2, 6, tzinfo=UTC).astimezone(chi)
+    latest = datetime(2026, 11, 1, 5, tzinfo=UTC).astimezone(chi)  # 25 real hours before end
+    window, until = answer._window(end, latest)
+    assert window["days_back"] == 1
+    assert window["start"] == datetime(2026, 10, 31, 6, tzinfo=UTC) and until == datetime(2026, 11, 1, 6, tzinfo=UTC)
+
+
+def test_story_prompt_says_the_span_wins_over_the_question():
+    assert "if the question names a different period" in answer.STORY_SYSTEM.lower()

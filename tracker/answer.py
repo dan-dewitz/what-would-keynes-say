@@ -43,6 +43,8 @@ of a news API, newest first.
 
 Rules:
 - Use only the material inside <material>. Do not add facts from elsewhere.
+- The material is the news collected over the span given with it. If the question names a different period, \
+describe the news as what was collected over the span given; do not call it news from the question's period.
 - Return 2-4 key points, most important first, each one short plain sentence. Give the story the news tells, \
 not individual headlines, and quote no titles.
 - Only if the material has just one or two polls, say coverage is thin, as one of the 2-4 points. Otherwise say \
@@ -231,6 +233,7 @@ def _window(end, latest):
 
     days_back 0 is [end - 24 h, end]; days_back k >= 1 is [end - 24 h·(k+1), end - 24 h·k), with `until` its
     exclusive end (None for k = 0, where nothing is newer than `end`)."""
+    end, latest = end.astimezone(timezone.utc), latest.astimezone(timezone.utc)  # real hours, not wall clock (DST)
     k = max(0, math.ceil((end - latest) / WINDOW) - 1)
     return {"start": end - WINDOW * (k + 1), "end": end - WINDOW * k, "days_back": k}, (end - WINDOW * k if k else None)
 
