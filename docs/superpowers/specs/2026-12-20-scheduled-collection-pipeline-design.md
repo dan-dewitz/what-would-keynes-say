@@ -55,6 +55,23 @@ each job, so missed fetches are lost. The `awake` agent keeps a `caffeinate -is`
 stops system sleep on mains power. Closing the lid on battery still sleeps the Mac. This changes no system setting,
 and `install.sh uninstall` removes it with the others.
 
+## Backup stays manual (user decision, 2026-12-21)
+
+The iCloud Drive backup of `data/raw/` (to `felix_backup`) was tried as a fourth agent, hourly at :10, and is run by
+hand instead. Why: macOS privacy protection blocks launchd jobs from iCloud Drive. The first scheduled run failed with
+`open: Operation not permitted` on the backup folder. The only fix is to give `/bin/sh` Full Disk Access, and then
+every shell script that launchd or cron runs as the user could read the whole disk, which is too much to open up for
+one small copy. The raw data is small (9.4 MB, 479 files on 2026-12-21) and the main risk is losing the Mac, so an
+occasional hand backup is enough.
+
+`scheduling/run_backup.sh` does it: it copies only new files in `data/raw/` (`rsync --ignore-existing`, so nothing in
+the backup is overwritten or deleted), then a checksum dry run reports any file that differs from the backup. Run it
+from a terminal that already has iCloud Drive access (the Claude app's terminal does):
+
+```bash
+scheduling/run_backup.sh | tee -a logs/backup.log
+```
+
 ## Operating it
 
 ```bash

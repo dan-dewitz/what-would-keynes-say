@@ -37,6 +37,7 @@ case "${1:-install}" in
     done
     echo "--- logs/fetch.log";          tail -n 3 "$ROOT/logs/fetch.log" 2>/dev/null || true
     echo "--- logs/pipeline_runs.log";  tail -n 3 "$ROOT/logs/pipeline_runs.log" 2>/dev/null || true
+    echo "--- logs/backup.log";         tail -n 3 "$ROOT/logs/backup.log" 2>/dev/null || true
     ;;
   uninstall)
     for a in $AGENTS; do unload "$a"; rm -f "$DEST/$a.plist"; echo "removed $a"; done

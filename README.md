@@ -199,6 +199,13 @@ scheduling/install.sh status     # are they loaded, how did the last run end, la
 scheduling/install.sh uninstall  # stop and remove them
 ```
 
+Back up `data/raw/` to iCloud Drive by hand (macOS blocks launchd jobs from iCloud Drive, so this one isn't
+scheduled):
+
+```bash
+scheduling/run_backup.sh | tee -a logs/backup.log
+```
+
 To build the database, judge the new articles and summarize the new polls by hand:
 
 ```bash

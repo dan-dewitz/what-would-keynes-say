@@ -24,6 +24,9 @@ Since 2026-12-20, launchd runs collection and the pipeline (`scheduling/`, see t
 `fetch.py` on the quarter hours, `tracker.pipeline --limit 500` hourly at :05 (output in `logs/pipeline_runs.log`),
 and a `caffeinate -is` agent so the Mac doesn't sleep. `scheduling/install.sh status` shows whether they're running.
 Never run the old bash fetch loop alongside the fetch agent. The commands below still work by hand.
+The iCloud backup of `data/raw/` is not scheduled, by decision (2026-12-21): macOS blocks launchd jobs from iCloud
+Drive, and the fix (Full Disk Access for `/bin/sh`) is too broad. Run `scheduling/run_backup.sh | tee -a
+logs/backup.log` by hand.
 
 ```bash
 .venv/bin/python -m tracker.pipeline --no-summaries   # load data/raw/ into DuckDB, dedup, apply stored verdicts (free)
