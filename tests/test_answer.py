@@ -258,7 +258,7 @@ UTC = timezone.utc
 
 def test_no_citations_in_prompt_or_schema(path, tmp_path):
     assert "article_ids" not in str(answer.STORY_SCHEMA)
-    assert "cite" not in answer.STORY_SYSTEM.lower() and "last 24 hours" in answer.STORY_SYSTEM
+    assert "cite" not in answer.STORY_SYSTEM.lower() and "24-hour span" in answer.STORY_SYSTEM
     assert "just one or two polls" in answer.STORY_SYSTEM and "sample" not in answer.STORY_SYSTEM
     stub = Routed()
     r = run(stub, path, tmp_path)[0]
@@ -274,18 +274,51 @@ def test_only_polls_in_last_24_hours_are_sent(raw, tmp_path):
     out = run(stub, p, tmp_path)
     c = stub.content("story")
     assert "Old news." not in c and "Many deals." in c
-    assert out[0]["window"] == {"start": datetime(2026, 12, 14, 4, tzinfo=UTC), "end": datetime(2026, 12, 15, 4, tzinfo=UTC)}
+    assert out[0]["window"] == {"start": datetime(2026, 12, 14, 4, tzinfo=UTC), "end": datetime(2026, 12, 15, 4, tzinfo=UTC), "days_back": 0}
     assert out[0]["coverage"]["n_summaries"] == 1
 
 
-def test_no_polls_in_window_gives_message(raw, tmp_path):
-    p = summarized_db(raw, tmp_path, [
+def stepped_back_db(raw, tmp_path):
+    """AMZN news only on Dec 12 and Dec 13; the newest poll of any company is WMT's, Dec 15 04:00 UTC."""
+    return summarized_db(raw, tmp_path, [
+        ("20261212T120000Z", "AMZN", ["o0"], "Older news."),
         ("20261213T120000Z", "AMZN", ["o1"], "Old news."),
         ("20261215T040000Z", "WMT", ["w1"], "Walmart adds digital labels.")])
-    stub = Stub(GUARD_AMZN)
-    out = run(stub, p, tmp_path)
-    assert out[0]["message"] == "No news collected for Amazon in the last 24 hours."
-    assert out[0]["story"] is None and len(stub.calls) == 1
+
+
+def test_steps_back_to_newest_day_with_news(raw, tmp_path):
+    stub = Routed()
+    r = run(stub, stepped_back_db(raw, tmp_path), tmp_path)[0]
+    # Dec 13 12:00 is 40 h before Dec 15 04:00, so one day back: [Dec 13 04:00, Dec 14 04:00)
+    assert r["window"] == {"start": datetime(2026, 12, 13, 4, tzinfo=UTC), "end": datetime(2026, 12, 14, 4, tzinfo=UTC),
+                           "days_back": 1}
+    assert r["message"] is None and r["story"]
+    assert "Old news." in stub.content("story") and "Older news." not in stub.content("story")
+    assert r["coverage"]["n_summaries"] == 1
+    assert log_lines(tmp_path)[-1]["days_back"] == 1
+
+
+def test_steps_back_even_with_unsummarized_polls_today(raw, tmp_path):
+    p = stepped_back_db(raw, tmp_path)
+    raw("20261215T030000Z", "AMZN", [art("n1", "New, not summarized")])
+    con = db.connect(p)
+    db.rebuild(con, raw.dir)
+    con.close()
+    stub = Routed()
+    r = run(stub, p, tmp_path)[0]
+    assert r["window"]["days_back"] == 1 and r["message"] is None and "Old news." in stub.content("story")
+
+
+def test_summary_exactly_24h_back_is_today(raw, tmp_path):
+    p = summarized_db(raw, tmp_path, [("20261214T040000Z", "AMZN", ["a1"], "Edge."),
+                                      ("20261215T040000Z", "WMT", ["w1"], "W.")])
+    assert run(Routed(), p, tmp_path)[0]["window"]["days_back"] == 0
+
+
+def test_each_company_steps_back_on_its_own(raw, tmp_path):
+    stub = Routed(guard={"label": "in_scope", "tickers": ["AMZN", "WMT"], "reason": "x"})
+    out = run(stub, stepped_back_db(raw, tmp_path), tmp_path, q="Compare Amazon and Walmart")
+    assert [r["window"]["days_back"] for r in out] == [1, 0]
 
 
 def test_window_line_format():
@@ -293,23 +326,25 @@ def test_window_line_format():
     assert answer.window_line(w) == "News we collected Dec 5, 9:05 AM – Dec 6, 9:05 AM ET"
 
 
+def test_window_line_steps_back():
+    w = {"start": datetime(2026, 12, 19, 4, tzinfo=UTC), "end": datetime(2026, 12, 20, 4, tzinfo=UTC), "days_back": 2}
+    assert answer.window_line(w) == ("No news in the last 48 hours. "
+                                     "Showing news we collected Dec 18, 11:00 PM – Dec 19, 11:00 PM ET")
+
+
+def test_window_line_without_days_back_is_today():  # answers cached before the step-back change
+    w = {"start": datetime(2026, 12, 5, 14, 5, tzinfo=UTC), "end": datetime(2026, 12, 6, 14, 5, tzinfo=UTC)}
+    assert answer.window_line(w) == "News we collected Dec 5, 9:05 AM – Dec 6, 9:05 AM ET"
+
+
+def test_title_line_steps_back():
+    assert answer.title_line({"company": "Amazon", "window": {"days_back": 1}}) == "The most recent news about Amazon"
+    assert answer.title_line({"company": "Amazon", "window": None}) == (
+        "What the news said about Amazon in the last 24 hours")
+
+
 def test_title_line():
     assert answer.title_line({"company": "Amazon"}) == "What the news said about Amazon in the last 24 hours"
-
-
-def test_unsummarized_polls_in_window_say_so(raw, tmp_path):
-    p = summarized_db(raw, tmp_path, [
-        ("20261213T120000Z", "AMZN", ["o1"], "Old news."),
-        ("20261215T040000Z", "WMT", ["w1"], "Walmart adds digital labels.")])
-    raw("20261215T030000Z", "AMZN", [art("n1", "New, not summarized")])
-    con = db.connect(p)
-    db.rebuild(con, raw.dir)
-    con.close()
-    stub = Stub(GUARD_AMZN)
-    out = run(stub, p, tmp_path)
-    assert out[0]["message"] == ("1 poll collected for Amazon in the last 24 hours isn't summarized yet. "
-                                 "Run `python -m tracker.pipeline` to summarize it.")
-    assert len(stub.calls) == 1
 
 
 def test_keynes_prompt_keeps_liquidity_preference_about_markets():
@@ -347,3 +382,32 @@ def test_split_sections_drops_the_whole_label(label):
 def test_split_sections_needs_every_label():
     assert answer.split_sections(READING.replace("**Animal spirits**", "")) is None
     assert answer.split_sections(None) is None
+
+
+def test_prompts_get_the_span_not_last_24_hours(raw, tmp_path):
+    stub = Routed()
+    run(stub, stepped_back_db(raw, tmp_path), tmp_path)
+    span = "Dec 12, 11:00 PM – Dec 13, 11:00 PM ET"
+    assert span in stub.content("story") and span in stub.content("keynes")
+    assert "last 24 hours" not in answer.STORY_SYSTEM + answer.KEYNES_SYSTEM + stub.content("story")
+
+
+def test_prompts_without_window_say_recent_news(path, tmp_path):
+    stub = Routed()
+    answer.story("q", "AMZN", [], stub)
+    answer.keynes_reading("AMZN", [], None, stub)
+    assert "recent news" in stub.content("story") and "recent news" in stub.content("keynes")
+
+
+def test_window_counts_real_hours_across_dst():
+    from zoneinfo import ZoneInfo
+    chi = ZoneInfo("America/Chicago")  # DuckDB hands back local datetimes; clocks fell back on Nov 1
+    end = datetime(2026, 11, 2, 6, tzinfo=UTC).astimezone(chi)
+    latest = datetime(2026, 11, 1, 5, tzinfo=UTC).astimezone(chi)  # 25 real hours before end
+    window, until = answer._window(end, latest)
+    assert window["days_back"] == 1
+    assert window["start"] == datetime(2026, 10, 31, 6, tzinfo=UTC) and until == datetime(2026, 11, 1, 6, tzinfo=UTC)
+
+
+def test_story_prompt_says_the_span_wins_over_the_question():
+    assert "if the question names a different period" in answer.STORY_SYSTEM.lower()

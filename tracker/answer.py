@@ -1,5 +1,6 @@
 """Answer "What has the news said about <company> in the last 24 hours?" from the company's per-call news summaries
-of the polls collected in the 24 hours before the newest poll (collection time, not publication time).
+of the polls collected in the 24 hours before the newest poll (collection time, not publication time). A company with
+no news in those 24 hours is answered from the newest earlier 24-hour window that has some, and the page says so.
 
 Two calls run at once on the same summaries: a short story (2-4 key points), and a "What would Keynes say?" reading
 that also gets Yahoo prices. `begin` returns as soon as they have started, so the page can show the story first;
@@ -11,6 +12,7 @@ Reads data/news.duckdb only (build it with `python -m tracker.pipeline`); never 
 """
 
 import json
+import math
 import re
 import sys
 import threading
@@ -36,10 +38,13 @@ TRANSIENT = (GUARD_FAILED, BUSY, FAILED)  # messages that say to try again: neve
 
 STORY_SYSTEM = """\
 You give the short version of what the news has said about one company, using only the material given: \
-summaries of the news collected about the company in the last 24 hours, one per poll of a news API, newest first.
+summaries of the news collected about the company over one 24-hour span (given with the material), one per poll \
+of a news API, newest first.
 
 Rules:
 - Use only the material inside <material>. Do not add facts from elsewhere.
+- The material is the news collected over the span given with it. If the question names a different period, \
+describe the news as what was collected over the span given; do not call it news from the question's period.
 - Return 2-4 key points, most important first, each one short plain sentence. Give the story the news tells, \
 not individual headlines, and quote no titles.
 - Only if the material has just one or two polls, say coverage is thin, as one of the 2-4 points. Otherwise say \
@@ -73,8 +78,8 @@ KEYNES_SECTIONS = tuple(KEYNES_IDEAS)
 
 KEYNES_SYSTEM = """\
 You write a playful reading of a company's recent news as John Maynard Keynes might give it. \
-It is commentary for fun, not advice. You are given summaries of the news collected about the company in the \
-last 24 hours, one per poll of a news API, newest first, inside <material>, and its share price.
+It is commentary for fun, not advice. You are given summaries of the news collected about the company over \
+one 24-hour span (given with the material), one per poll of a news API, newest first, inside <material>, and its share price.
 
 - Write three short sections, in this order, each under its bold label on a line of its own. Each section \
 applies its idea to this company's news and prices, not to markets in general. The page already explains the ideas \
@@ -148,10 +153,15 @@ def material(summaries):
     return "<material>\n" + "\n\n".join(blocks) + "\n</material>"
 
 
-def story(question, ticker, summaries, client):
+def collected(window):
+    """How the material's span is named in the prompts."""
+    return f"news collected {span_text(window)}" if window else "recent news"
+
+
+def story(question, ticker, summaries, client, window=None):
     """2-4 key points on what the news said. (points or None, usage or None)."""
     company = COMPANIES.get(ticker, ticker)
-    content = (f"Company: {company} ({ticker}). Material: {len(summaries)} poll summaries from the last 24 hours, "
+    content = (f"Company: {company} ({ticker}). Material: {len(summaries)} poll summaries of {collected(window)}, "
                f"newest first.\n\n{material(summaries)}\n\n{query_guard.wrap_query(question)}")
     try:
         response = client.messages.create(
@@ -172,11 +182,11 @@ def story(question, ticker, summaries, client):
     return points, response.usage
 
 
-def keynes_reading(ticker, summaries, price_stats, client):
+def keynes_reading(ticker, summaries, price_stats, client, window=None):
     company = COMPANIES.get(ticker, ticker)
     price_text = (json.dumps(price_stats, indent=1) if price_stats
                   else "Price data unavailable: Yahoo could not be reached.")
-    content = (f"Company: {company} ({ticker})\n\nWhat the news said:\n{material(summaries)}\n\n"
+    content = (f"Company: {company} ({ticker})\n\nWhat the news said ({collected(window)}):\n{material(summaries)}\n\n"
                f"Share price (current, then for each window: start, change_pct, high, low, partial):\n{price_text}")
     # The question is deliberately not sent: it may ask for advice, and the reading needs only news and prices.
     try:
@@ -218,9 +228,20 @@ def split_sections(reading):
     return reading[:labels[0].start()].strip(), dict(zip(KEYNES_SECTIONS, bodies))
 
 
+def _window(end, latest):
+    """The 24-hour window, counted back from `end`, that holds the poll fetched at `latest`.
+
+    days_back 0 is [end - 24 h, end]; days_back k >= 1 is [end - 24 h·(k+1), end - 24 h·k), with `until` its
+    exclusive end (None for k = 0, where nothing is newer than `end`)."""
+    end, latest = end.astimezone(timezone.utc), latest.astimezone(timezone.utc)  # real hours, not wall clock (DST)
+    k = max(0, math.ceil((end - latest) / WINDOW) - 1)
+    return {"start": end - WINDOW * (k + 1), "end": end - WINDOW * k, "days_back": k}, (end - WINDOW * k if k else None)
+
+
 def _load(db_path, ticker):
     """(summaries in the window, coverage of the window, window, any summaries at all) for one ticker,
-    or a message string when the database can't be read."""
+    or a message string when the database can't be read. The window is the newest 24-hour window, counted back
+    a day at a time from the newest poll of any company, that has current summaries for the ticker."""
     if not Path(db_path).exists():
         return "No news database yet. Run `python -m tracker.pipeline` first."
     try:
@@ -229,11 +250,14 @@ def _load(db_path, ticker):
         return BUSY
     try:
         end = call_summaries.window_end(con)
-        window = {"start": end - WINDOW, "end": end} if end else None
-        since = window["start"] if window else None
-        summaries = call_summaries.current_summaries(con, ticker, since=since) if window else []
-        cover = call_summaries.coverage(con, ticker, since=since)
-        any_summaries = bool(summaries) or bool(call_summaries.current_summaries(con, ticker, limit=1))
+        latest = call_summaries.current_summaries(con, ticker, limit=1)
+        if end and latest:
+            window, until = _window(end, latest[0]["fetched_at"])
+            summaries = call_summaries.current_summaries(con, ticker, since=window["start"], until=until)
+        else:
+            window, until, summaries = None, None, []
+        cover = call_summaries.coverage(con, ticker, since=window["start"] if window else None, until=until)
+        any_summaries = bool(latest)
     except duckdb.CatalogException:
         return "The news database isn't built yet. Run `python -m tracker.pipeline` first."
     finally:
@@ -307,25 +331,20 @@ def _start(question, ticker, client, db_path, get_prices, pool, log_path, guard)
     else:
         summaries, cover, window, any_summaries = loaded
         result["coverage"], result["window"] = cover, window
+        if window:
+            log["days_back"] = window["days_back"]
         if not any_summaries:
             result["message"] = (f"No news summaries for {result['company']} yet. "
                                  "Run `python -m tracker.pipeline` to summarize the collected news.")
-        elif not summaries:
-            n = cover["n_pending"]
-            result["message"] = (
-                f"{n} poll{'s' if n != 1 else ''} collected for {result['company']} in the last 24 hours "
-                f"{'aren' if n != 1 else 'isn'}'t summarized yet. "
-                f"Run `python -m tracker.pipeline` to summarize {'them' if n != 1 else 'it'}."
-                if n else f"No news collected for {result['company']} in the last 24 hours.")
     if result["message"]:
         result["cost_usd"] = _write_log(log_path, question, log)
         return Pending(result)
 
     sent = summaries[:MAX_SUMMARIES]
     log.update(n_summaries=len(sent), truncated=len(summaries) > len(sent))
-    story_job = pool.submit(story, question, ticker, sent, client)
+    story_job = pool.submit(story, question, ticker, sent, client, result["window"])
     prices_job = pool.submit(get_prices, ticker)
-    keynes_job = pool.submit(lambda: keynes_reading(ticker, sent, prices_job.result(), client))
+    keynes_job = pool.submit(lambda: keynes_reading(ticker, sent, prices_job.result(), client, result["window"]))
 
     def write_log():
         (points, s_usage), (reading, k_usage) = story_job.result(), keynes_job.result()
@@ -375,12 +394,23 @@ def _et(t):
     return f"{t:%b} {t.day}, {t.hour % 12 or 12}:{t:%M %p}"
 
 
+def span_text(window):
+    """A window's span in Eastern time: "Dec 15, 10:56 AM – Dec 16, 10:56 AM ET"."""
+    return f"{_et(window['start'])} – {_et(window['end'])} ET"
+
+
 def window_line(window):
-    """The span an answer covers, by collection time: "News we collected Dec 15, 10:56 AM – Dec 16, 10:56 AM ET"."""
-    return f"News we collected {_et(window['start'])} – {_et(window['end'])} ET"
+    """The span an answer covers, by collection time: "News we collected Dec 15, 10:56 AM – Dec 16, 10:56 AM ET".
+    A window stepped back k days says so first: "No news in the last 24·k hours. Showing news we collected ..."."""
+    k = window.get("days_back", 0)
+    if k:
+        return f"No news in the last {24 * k} hours. Showing news we collected {span_text(window)}"
+    return f"News we collected {span_text(window)}"
 
 
 def title_line(result):
+    if (result.get("window") or {}).get("days_back", 0):
+        return f"The most recent news about {result['company']}"
     return f"What the news said about {result['company']} in the last 24 hours"
 
 

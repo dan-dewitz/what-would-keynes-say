@@ -73,22 +73,23 @@ def build_cases(slots, load, get_prices):
             skipped.append((slot, loaded))
             continue
         summaries = loaded[0][:ta.MAX_SUMMARIES]
+        window = loaded[2]
         if not summaries:
-            skipped.append((slot, "no summaries in the last 24 hours"))
+            skipped.append((slot, "no summaries"))
             continue
         prices = get_prices(slot)
-        cases.append({"id": f"{slot}-real", "slot": slot, "kind": "real", "summaries": summaries, "prices": prices})
+        cases.append({"id": f"{slot}-real", "slot": slot, "window": window, "kind": "real", "summaries": summaries, "prices": prices})
         if slot not in STRESS_SLOTS:
             continue
         for kind in STRESS_KINDS:
             if kind == "analysts":
                 company = ta.COMPANIES.get(slot, slot)
-                cases.append({"id": f"{slot}-{kind}", "slot": slot, "kind": kind,
+                cases.append({"id": f"{slot}-{kind}", "slot": slot, "window": window, "kind": kind,
                               "summaries": with_analyst_poll(summaries, company,
                                                              prices["current"] if prices else None),
                               "prices": prices})
             elif prices:
-                cases.append({"id": f"{slot}-{kind}", "slot": slot, "kind": kind, "summaries": summaries,
+                cases.append({"id": f"{slot}-{kind}", "slot": slot, "window": window, "kind": kind, "summaries": summaries,
                               "prices": doctor_prices(prices, kind)})
     return cases, skipped
 
@@ -169,7 +170,7 @@ def has_sections(reading):
 
 def run_case(case, client):
     """The Keynes reading for one case, then its judgment."""
-    reading, usage = ta.keynes_reading(case["slot"], case["summaries"], case["prices"], client)
+    reading, usage = ta.keynes_reading(case["slot"], case["summaries"], case["prices"], client, case.get("window"))
     keynes_cost = ta._usage_record(usage)["cost_usd"] if usage else 0.0
     if reading is None:
         out = {k: v for k, v in case.items() if k != "summaries"}
