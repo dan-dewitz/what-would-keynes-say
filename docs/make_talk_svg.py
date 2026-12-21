@@ -18,13 +18,12 @@ from pathlib import Path
 from PIL import Image
 
 ROOT = Path(__file__).parent.parent
-QUESTION = "What has the news said about GE Aerospace?"
+QUESTION = "What has the news said about Nvidia?"
 REPLIES = [
-    ("The beauty contest", "The crowd seems to be judging whether the company can handle its problems without drama."),
-    ("Animal spirits", "Here GE Aerospace is building, with a new plant expected to open in the early 2030s, which is "
-                       "a very long bet on defence budgets that Defense Daily rightly calls swingy."),
-    ("Liquidity preference", "The crowd, it appears, has been happy to keep its money in the engine business rather "
-                             "than in cash."),
+    ("The beauty contest", "Against a five-year gain of 412.5%, the three-month fall of 37.8% suggests the contest "
+                           "has turned from applause to suspicion."),
+    ("Animal spirits", "The news says little about Nvidia spending, building or hiring."),
+    ("Liquidity preference", "The market's appetite for holding this share looks thin at the moment."),
 ]
 SKETCH_CROP = (50, 0, 515, 512)  # the part of the sketch with lines in it
 

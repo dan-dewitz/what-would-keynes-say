@@ -6,29 +6,50 @@ reading by John Maynard Keynes.
 You can ask about 11 companies: Nvidia, Berkshire Hathaway, Alphabet, Eli Lilly, Amazon, GE Aerospace, Walmart,
 ExxonMobil, NextEra Energy, Linde and Welltower.
 
-<img src="docs/keynes_talk.svg" alt="A reader asks: What has the news said about GE Aerospace? A sketch of John Maynard Keynes answers in three speech bubbles, one each for the beauty contest, animal spirits and liquidity preference." width="800">
+<img src="docs/keynes_talk.svg" alt="A reader asks: What has the news said about Nvidia? A sketch of John Maynard Keynes answers in three speech bubbles, one each for the beauty contest, animal spirits and liquidity preference." width="800">
+
+The full answer to "What has the news said about Nvidia?", asked on December 20, 2026:
+
+**The story** (from the news collected in the last 24 hours)
+
+- The Senate passed tougher AI chip export restrictions, which outlets tie to Nvidia investigations and a scandal, and
+  the bills now head to the House.
+- Commerce Secretary Howard Lutnick's testimony on the Nvidia AI chip matter drew doubt from Sen. Tim Scott, who said
+  it was hard to tell whether it was truthful.
+- Reports said Nvidia's stock has lost about $2.8 trillion in value and nearly half its value over recent months,
+  though the business was said to still be doing fine.
+- Nvidia is partnering with Sheba on an AI health project that will process data from 10,000 Sderot residents to
+  predict future medical conditions.
+
+**The share price** (NVDA, from Yahoo Finance: $141.22 at the close on December 18, 2026)
+
+| Window | Start | Change | High | Low |
+|---|---|---|---|---|
+| 3 months | $227.02 | -37.8% | $238.86 | $119.22 |
+| 1 year | $173.46 | -18.6% | $238.86 | $119.22 |
+| 5 years | $27.56 | +412.5% | $238.86 | $11.17 |
 
 <details>
-<summary>Read his full answer to "What has the news said about GE Aerospace?"</summary>
+<summary>Read Keynes's full reading</summary>
 
-> **The beauty contest**: Keynes argued that prices often reflect not what a thing is worth but what investors believe
-> others will believe it is worth. The news here is mostly good-news plumbing: a $350 million military engine campus,
-> about 200 to 250 jobs, a Godrej tubing contract, and Larry Culp expressing "very high confidence" over a GE9X seal
-> issue. The crowd seems to be judging whether the company can handle its problems without drama. Yet one report
-> recorded a 2.7% fall on December 15 with no cause given, so the crowd may be flinching at something unexplained.
+> **The beauty contest**: The crowd seems to be judging not Nvidia's chips but what the Senate, the Commerce Department
+> and the next investor will make of them. A bill tightening export controls passed, a Lutnick deputy is reportedly
+> next in line for scrutiny, and Senator Tim Scott found it "hard to tell" whether the Commerce Secretary's testimony
+> was truthful. Each of these is a headline about what others will think, and a price of $141.22 is what that guessing
+> currently fetches. Against a five-year gain of 412.5%, the three-month fall of 37.8% suggests the contest has turned
+> from applause to suspicion.
 >
-> **Animal spirits**: Keynes's term for the confidence to commit money to a future no calculation can fully justify.
-> Here GE Aerospace is building, with a new plant expected to open in the early 2030s, which is a very long bet on
-> defence budgets that Defense Daily rightly calls swingy. That spending does add to effective demand, since it puts
-> money into construction and hiring, though the engines it eventually makes will need customers with appropriations in
-> hand to buy them.
+> **Animal spirits**: The news says little about Nvidia spending, building or hiring. The filing that shows $81 billion
+> owed by customers, with up to $284 billion in guarantees, stakes and rental promises, is the nearest thing to a bet on
+> the future, and it is a commitment made by customers and partners rather than cash put to work by the company itself.
+> Whatever demand those promises represent is a claim on tomorrow's buyers, who may not have the money to honour it.
 >
-> **Liquidity preference**: Keynes held that in uncertain times people prefer cash and Treasury bills to shares. Here
-> the market seems quite willing to hold this stock. Over three months it is up 5.8%, over a year 14.2%, and over five
-> years nearly sixfold (up 497%), though it sits below its 380.64 high. The crowd, it appears, has been happy to keep
-> its money in the engine business rather than in cash.
+> **Liquidity preference**: The market's appetite for holding this share looks thin at the moment. Losing about $2.8
+> trillion in value, and nearly half its worth over recent months, is what happens when money drifts toward safer, more
+> liquid places. The one-year fall of 18.6% says the mood has soured in stages, and the uncertainty about export rules
+> is exactly the sort of thing that cannot be measured as risk, only felt.
 >
-> *This is a playful reading for fun, not financial advice.*
+> *This is a playful reading, not investment advice.*
 
 </details>
 
@@ -241,7 +262,7 @@ Open the answer page (about $0.002 a question):
 Or ask from the terminal:
 
 ```bash
-.venv/bin/python -m tracker.answer "What has the news said about GE Aerospace?"
+.venv/bin/python -m tracker.answer "What has the news said about Nvidia?"
 ```
 
 Run the tests, which make no network or Claude calls:
