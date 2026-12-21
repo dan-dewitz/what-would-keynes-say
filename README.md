@@ -278,7 +278,7 @@ Run the tests, which make no network or LLM calls:
 4. **Answer from summaries, not articles.** On the same Amazon question, this cost less than half as much, took about
    half the time and led with the same story.
 5. **Keep the tools simple:** DuckDB because it is one file with no server, Streamlit for the pages, and launchd for
-   collection and the pipeline. Collection began as a shell loop, which stopped quietly for two days, so it moved to
+   collection and the pipeline. Collection began as a shell loop and later moved to
    [launchd agents](docs/superpowers/specs/2026-12-20-scheduled-collection-pipeline-design.md).
 
 The [main design](docs/superpowers/specs/2026-12-14-company-news-tracker-design.md) has the full record of decisions,
