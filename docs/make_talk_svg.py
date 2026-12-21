@@ -20,10 +20,10 @@ from PIL import Image
 ROOT = Path(__file__).parent.parent
 QUESTION = "What has the news said about Nvidia?"
 REPLIES = [
-    ("The beauty contest", "Against a five-year gain of 412.5%, the three-month fall of 37.8% suggests the contest "
-                           "has turned from applause to suspicion."),
-    ("Animal spirits", "The news says little about Nvidia spending, building or hiring."),
-    ("Liquidity preference", "The market's appetite for holding this share looks thin at the moment."),
+    ("Beauty contest", "The crowd seems less interested in what Nvidia is worth than in what the Senate, "
+                       "the Commerce Secretary and the next round of scrutiny will make of it."),
+    ("Animal spirits", "The news says little about new building or hiring."),
+    ("Liquidity preference", "The price action suggests the market is in no mood to hold this one comfortably."),
 ]
 SKETCH_CROP = (50, 0, 515, 512)  # the part of the sketch with lines in it
 
