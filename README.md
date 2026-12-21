@@ -199,6 +199,16 @@ scheduling/install.sh status     # are they loaded, how did the last run end, la
 scheduling/install.sh uninstall  # stop and remove them
 ```
 
+| Job | Runs | When | Log |
+|---|---|---|---|
+| `local.newstracker.fetch` | `fetch.py`: 2 NewsData.io calls, the next 2 companies in the rotation | :00, :15, :30, :45 | `logs/fetch.log` |
+| `local.newstracker.pipeline` | `python -m tracker.pipeline --limit 500`: rebuild the database, judge new articles, summarize new polls | hourly at :05 | `logs/pipeline_runs.log` (failed Claude calls in `logs/pipeline.log`) |
+| `local.newstracker.awake` | `caffeinate -is`, so the Mac doesn't sleep | always | none |
+
+The jobs run only while the Mac is awake and you're logged in. The awake job stops idle sleep, but closing the lid on
+battery still sleeps the Mac, and the fetches it misses can't be recovered. `--limit 500` caps one pipeline run at
+about $0.25; anything left over is done in the next hour.
+
 Back up `data/raw/` to iCloud Drive by hand (macOS blocks launchd jobs from iCloud Drive, so this one isn't
 scheduled):
 
@@ -211,6 +221,16 @@ To build the database, judge the new articles and summarize the new polls by han
 ```bash
 .venv/bin/python -m tracker.pipeline
 ```
+
+Watch collection and the pipeline (both read-only; start them when you want to look):
+
+```bash
+.venv/bin/streamlit run monitor.py           # API calls: last call, credits used, failures, rotation, gaps
+.venv/bin/streamlit run pipeline_monitor.py  # the funnel from raw articles to summaries, per company
+```
+
+`pipeline_monitor.py` says the pipeline is running for the minute or so each hour that the scheduled run writes to the
+database; refresh after it finishes.
 
 Open the answer page (about $0.002 a question):
 
