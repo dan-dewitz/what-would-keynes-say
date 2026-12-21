@@ -11,6 +11,7 @@ Reads data/news.duckdb only (build it with `python -m tracker.pipeline`); never 
 """
 
 import json
+import math
 import re
 import sys
 import threading
@@ -218,9 +219,19 @@ def split_sections(reading):
     return reading[:labels[0].start()].strip(), dict(zip(KEYNES_SECTIONS, bodies))
 
 
+def _window(end, latest):
+    """The 24-hour window, counted back from `end`, that holds the poll fetched at `latest`.
+
+    days_back 0 is [end - 24 h, end]; days_back k >= 1 is [end - 24 h·(k+1), end - 24 h·k), with `until` its
+    exclusive end (None for k = 0, where nothing is newer than `end`)."""
+    k = max(0, math.ceil((end - latest) / WINDOW) - 1)
+    return {"start": end - WINDOW * (k + 1), "end": end - WINDOW * k, "days_back": k}, (end - WINDOW * k if k else None)
+
+
 def _load(db_path, ticker):
     """(summaries in the window, coverage of the window, window, any summaries at all) for one ticker,
-    or a message string when the database can't be read."""
+    or a message string when the database can't be read. The window is the newest 24-hour window, counted back
+    a day at a time from the newest poll of any company, that has current summaries for the ticker."""
     if not Path(db_path).exists():
         return "No news database yet. Run `python -m tracker.pipeline` first."
     try:
@@ -229,11 +240,14 @@ def _load(db_path, ticker):
         return BUSY
     try:
         end = call_summaries.window_end(con)
-        window = {"start": end - WINDOW, "end": end} if end else None
-        since = window["start"] if window else None
-        summaries = call_summaries.current_summaries(con, ticker, since=since) if window else []
-        cover = call_summaries.coverage(con, ticker, since=since)
-        any_summaries = bool(summaries) or bool(call_summaries.current_summaries(con, ticker, limit=1))
+        latest = call_summaries.current_summaries(con, ticker, limit=1)
+        if end and latest:
+            window, until = _window(end, latest[0]["fetched_at"])
+            summaries = call_summaries.current_summaries(con, ticker, since=window["start"], until=until)
+        else:
+            window, until, summaries = None, None, []
+        cover = call_summaries.coverage(con, ticker, since=window["start"] if window else None, until=until)
+        any_summaries = bool(latest)
     except duckdb.CatalogException:
         return "The news database isn't built yet. Run `python -m tracker.pipeline` first."
     finally:
@@ -307,16 +321,11 @@ def _start(question, ticker, client, db_path, get_prices, pool, log_path, guard)
     else:
         summaries, cover, window, any_summaries = loaded
         result["coverage"], result["window"] = cover, window
+        if window:
+            log["days_back"] = window["days_back"]
         if not any_summaries:
             result["message"] = (f"No news summaries for {result['company']} yet. "
                                  "Run `python -m tracker.pipeline` to summarize the collected news.")
-        elif not summaries:
-            n = cover["n_pending"]
-            result["message"] = (
-                f"{n} poll{'s' if n != 1 else ''} collected for {result['company']} in the last 24 hours "
-                f"{'aren' if n != 1 else 'isn'}'t summarized yet. "
-                f"Run `python -m tracker.pipeline` to summarize {'them' if n != 1 else 'it'}."
-                if n else f"No news collected for {result['company']} in the last 24 hours.")
     if result["message"]:
         result["cost_usd"] = _write_log(log_path, question, log)
         return Pending(result)
