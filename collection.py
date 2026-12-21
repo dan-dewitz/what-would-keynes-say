@@ -187,7 +187,7 @@ def group_batches(calls, calls_per_tick=2, gap_after_minutes=20):
     A batch is red if any call failed, yellow if every call worked but one returned fewer
     than 10 articles or the tick made fewer calls than expected (e.g. the credit guard
     skipped one), else green. Gaps longer than `gap_after_minutes` between ticks are
-    returned as {"gap": True, ...} entries: the loop was not running.
+    returned as {"gap": True, ...} entries: the collector was not running.
     """
     def tick_of(call):  # missing ids can arrive as None or NaN (after a pandas round trip)
         tick = call.get("tick_id")
@@ -231,7 +231,7 @@ def last_tick_at(log_path=None):
     """Start time of the collector's latest run, from logs/fetch.log, or None.
 
     Every run logs "<UTC time> credits used in last 24h: ...", including runs that make
-    no call because the credit budget is used up, so this shows the loop is alive even
+    no call because the credit budget is used up, so this shows the collector is alive even
     when no new raw files appear.
     """
     path = Path(log_path or ROOT / "logs" / "fetch.log")

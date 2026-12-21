@@ -18,7 +18,7 @@ import fetch
 
 ET = ZoneInfo("America/New_York")  # all times on this page are US Eastern
 TIME_FMT = "%b %d %I:%M %p"  # e.g. Dec 14 09:34 PM
-STALE_AFTER = timedelta(minutes=20)  # loop sleeps 15 min; longer than this means it stopped
+STALE_AFTER = timedelta(minutes=20)  # launchd runs the collector every 15 min; longer means it stopped
 
 st.set_page_config(page_title="Collection monitor", layout="wide")
 st.title("Collection monitor")
@@ -34,7 +34,7 @@ def page():
     # ---- status strip -------------------------------------------------------
     stamps = fetch.credit_stamps(now)
     waiting = len(stamps) >= fetch.DAILY_CREDIT_BUDGET  # no room for even one call
-    # The loop logs every run, even one that skips all calls, so the log shows it is alive
+    # The collector logs every run, even one that skips all calls, so the log shows it is alive
     # while it waits for credits; fall back to the newest call if there is no log yet.
     last_tick = collection.last_tick_at()
     col1, col3, col4, col5 = st.columns(4)
@@ -46,7 +46,8 @@ def page():
         col1.metric("Last call", f"{mins} min ago", help=f"{last.astimezone(ET):{TIME_FMT}} ET")
         alive_at = max(t for t in (last_tick, last) if t is not None)
         if now - alive_at > STALE_AFTER:
-            col1.error("The loop has not run for over 20 minutes: it has probably stopped.")
+            col1.error("The collector has not run for over 20 minutes: it has probably stopped. "
+                       "Check it with `scheduling/install.sh status`.")
         elif waiting:
             col1.warning("Running, waiting for credits")
         else:
@@ -76,27 +77,22 @@ def page():
     st.metric("Next up", " → ".join(nxt), help="The calls the collector makes at its next 15-minute tick, in order.")
 
     if waiting:
-        def tick_after(t):  # the loop's first run at or after t: it runs every 15 min from its last run
-            if last_tick is None:
-                return None
-            tick = last_tick
-            while tick < t:
-                tick += timedelta(minutes=15)
-            return tick
+        def tick_after(t):  # the collector's first run at or after t: launchd runs it on the quarter hours
+            tick = t.replace(second=0, microsecond=0) - timedelta(minutes=t.minute % 15)
+            return tick if tick >= t else tick + timedelta(minutes=15)
 
         one_free = fetch.credits_free_at(1, now, stamps)
         all_free = fetch.credits_free_at(fetch.REQUESTS_PER_TICK, now, stamps)
         first_tick, full_tick = tick_after(one_free), tick_after(all_free)
-        body = (f"All {fetch.DAILY_CREDIT_BUDGET} credits are used for the last 24 hours. The loop still runs "
+        body = (f"All {fetch.DAILY_CREDIT_BUDGET} credits are used for the last 24 hours. The collector still runs "
                 f"every 15 minutes, but it makes no API calls until the oldest calls are 24 hours old "
                 f"(the limit is a rolling window, not a reset at midnight).\n\n"
                 f"- Next credit frees up: **{one_free.astimezone(ET):{TIME_FMT}} ET**\n")
-        if first_tick is not None:
-            body += f"- Calls resume at the run around **{first_tick.astimezone(ET):{TIME_FMT}} ET**"
-            if full_tick != first_tick:
-                body += (f" (1 call; both calls of a run from about "
-                         f"{full_tick.astimezone(ET):{TIME_FMT}} ET)")
-            body += "\n"
+        body += f"- Calls resume at the run at **{first_tick.astimezone(ET):{TIME_FMT}} ET**"
+        if full_tick != first_tick:
+            body += (f" (1 call; both calls of a run from "
+                     f"{full_tick.astimezone(ET):{TIME_FMT}} ET)")
+        body += "\n"
         st.warning(body, title="Paused: waiting for the API credit limit", icon=":material/hourglass_top:")
 
     if calls.empty:
@@ -178,7 +174,7 @@ def page():
     gaps = [b for b in batches if b.get("gap")]
     st.subheader(f"Batch trace ({len(real)} batch{'es' if len(real) != 1 else ''})")
     st.markdown(f"🟢 {counts['green']} all good · 🟡 {counts['yellow']} worked, but under 10 articles · "
-                f"🔴 {counts['red']} failed · ⚪ {len(gaps)} gaps (loop not running)")
+                f"🔴 {counts['red']} failed · ⚪ {len(gaps)} gaps (collector not running)")
 
     def describe(call):
         endpoint = f"/{call['endpoint']}" if call.get("endpoint") else "unknown endpoint"
