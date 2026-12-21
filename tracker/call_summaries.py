@@ -50,11 +50,11 @@ def cost_usd(input_tokens, output_tokens):
     return (input_tokens * PRICE_IN + output_tokens * PRICE_OUT) / 1_000_000
 
 
-def calls_needing_summary(con, slot=None, include_waiting=False, since=None):
+def calls_needing_summary(con, slot=None, include_waiting=False, since=None, until=None):
     """Call files, oldest first, with at least one kept article, no current summary, and every kept article judged.
 
     include_waiting=True also lists calls still waiting for the relevance judge (for the funnel's pending count).
-    since keeps only calls fetched at or after that time.
+    since keeps only calls fetched at or after that time, until only those fetched before it.
     """
     from tracker import relevance  # relevance imports this module at load time
     rows = con.execute("""
@@ -69,13 +69,14 @@ def calls_needing_summary(con, slot=None, include_waiting=False, since=None):
                or s.summary_version is distinct from ?)
           and (? is null or k.slot = ?)
           and (?::timestamptz is null or c.fetched_at >= ?::timestamptz)
+          and (?::timestamptz is null or c.fetched_at < ?::timestamptz)
           and (? or not exists (  -- wait until every kept article of the call has a current relevance verdict
               select 1 from article_calls u
               left join article_relevance r
                 on r.slot = u.slot and r.article_id = u.article_id and r.prompt_version = ?
               where u.call_file = k.call_file and u.outcome = 'kept' and r.article_id is null))
         order by c.fetched_at, k.call_file
-    """, [SUMMARY_VERSION, slot, slot, since, since, include_waiting, relevance.PROMPT_VERSION]).fetchall()
+    """, [SUMMARY_VERSION, slot, slot, since, since, until, until, include_waiting, relevance.PROMPT_VERSION]).fetchall()
     return [r[0] for r in rows]
 
 
@@ -91,28 +92,30 @@ _CURRENT_SQL = """
     join api_calls c using (call_file)
     where c.slot = ? and list_sort(s.given_ids) = k.ids and s.summary_version = ?
       and (?::timestamptz is null or c.fetched_at >= ?::timestamptz)
+      and (?::timestamptz is null or c.fetched_at < ?::timestamptz)
     order by c.fetched_at desc, s.call_file desc
 """
 _CURRENT_COLS = ["call_file", "fetched_at", "pub_date_min", "pub_date_max", "possibly_truncated", "n_articles",
                  "summary"]
 
 
-def current_summaries(con, slot, limit=None, since=None):
+def current_summaries(con, slot, limit=None, since=None, until=None):
     """A company's current summaries, newest poll first, for the answer step.
 
     Current: the call still has kept articles, they are exactly the ones the summary was given, and the
-    summary was written by the current prompt. since keeps only polls fetched at or after that time.
+    summary was written by the current prompt. since keeps only polls fetched at or after that time, until only
+    those fetched before it.
     """
     sql = _CURRENT_SQL + (f" limit {int(limit)}" if limit is not None else "")
-    return [dict(zip(_CURRENT_COLS, r)) for r in con.execute(sql, [slot, SUMMARY_VERSION, since, since]).fetchall()]
+    return [dict(zip(_CURRENT_COLS, r)) for r in con.execute(sql, [slot, SUMMARY_VERSION, since, since, until, until]).fetchall()]
 
 
-def coverage(con, slot, since=None):
-    """How much of a company's news the current summaries cover, from `since` on when given."""
-    summaries = current_summaries(con, slot, since=since)
+def coverage(con, slot, since=None, until=None):
+    """How much of a company's news the current summaries cover, from `since` on and before `until` when given."""
+    summaries = current_summaries(con, slot, since=since, until=until)
     return {
         "n_summaries": len(summaries),
-        "n_pending": len(calls_needing_summary(con, slot, include_waiting=True, since=since)),
+        "n_pending": len(calls_needing_summary(con, slot, include_waiting=True, since=since, until=until)),
         "latest_poll": summaries[0]["fetched_at"] if summaries else None,
         "n_articles": sum(s["n_articles"] for s in summaries),
     }

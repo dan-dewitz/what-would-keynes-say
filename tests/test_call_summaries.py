@@ -282,3 +282,13 @@ def test_call_articles_kept_in_position_order(raw, con):
     got = cs.call_articles(con, "20261215T020000Z_NVDA.json")
     assert [a["article_id"] for a in got] == ["a3", "a1"]
     assert set(got[0]) == {"article_id", "title", "description", "published_at", "source_name", "sentiment_label"}
+
+
+def test_until_is_exclusive(raw, con):
+    three_nvda(raw, con)
+    until = fetched(con, "20261215T020000Z_NVDA.json")
+    assert [s["call_file"] for s in cs.current_summaries(con, "NVDA", until=until)] == ["20261215T010000Z_NVDA.json"]
+    last = fetched(con, "20261215T030000Z_NVDA.json")
+    assert cs.coverage(con, "NVDA", until=last)["n_pending"] == 0
+    assert cs.coverage(con, "NVDA", until=last)["n_summaries"] == 2
+    assert cs.calls_needing_summary(con, until=last) == []
