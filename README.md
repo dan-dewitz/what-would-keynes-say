@@ -76,6 +76,8 @@ We take an even sample instead:
 - **We search company names in headlines.** Searching the full text mostly returned articles about something else.
 - **Each full rotation switches between NewsData's news and market endpoints**, to reach more distinct articles.
 
+<img src="docs/poll_schedule.svg" alt="An animation of one day of polling: every 15 minutes, two green dots light up on the next two of 11 company rows, so each company is polled about every 82 minutes." width="780">
+
 The trade-off: for busy companies, some news between polls is missed. Those polls are marked as samples.
 
 ### 2. Judge each article's relevance
