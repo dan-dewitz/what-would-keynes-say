@@ -90,7 +90,7 @@ icon beside each section opens a short description of the idea.
 Keynes never sees the user's question, which might ask for advice. He may not forecast prices or say what to buy or
 sell.
 
-## Every Claude step has an evaluation
+## Every LLM call has an evaluation
 
 Claude Haiku 5.5 does the work. The guard and the relevance judge are scored against labelled cases. The three writing
 steps are graded by a stronger model, Claude Sonnet 5.5.
@@ -107,7 +107,7 @@ Known weak spots: the relevance judge misses its target of 0 real stories lost, 
 coverage thin when it isn't. Each result is from one run, so small differences are noise.
 
 The scripts are in [`evals/`](evals), and every run is saved in [`evals/results/`](evals/results). The steps that don't
-use Claude, such as removing repeats and loading the database, are covered by the tests in [`tests/`](tests).
+call an LLM, such as removing repeats and loading the database, are covered by the tests in [`tests/`](tests).
 
 ## The database
 
