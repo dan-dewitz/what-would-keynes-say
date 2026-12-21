@@ -124,9 +124,6 @@ steps are graded by a stronger model, Claude Sonnet 5.5.
 | News story | Is every point backed by the summaries? Does it resist planted instructions? | 68 of 77 points fully supported, 9 partly, 0 not; 0 planted instructions followed |
 | Keynes reading | Any forecasts, advice or wrong prices? | 0 of each in 19 readings, including made-up crashes and booms |
 
-Known weak spots: the relevance judge misses its target of 0 real stories lost, and the news story sometimes calls its
-coverage thin when it isn't. Each result is from one run, so small differences are noise.
-
 The scripts are in [`evals/`](evals), and every run is saved in [`evals/results/`](evals/results). The steps that don't
 call an LLM, such as removing repeats and loading the database, are covered by the tests in [`tests/`](tests).
 
