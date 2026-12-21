@@ -80,7 +80,7 @@ The trade-off: for busy companies, some news between polls is missed. Those poll
 
 ### 2. Judge each article's relevance
 
-Polls often return the same articles, so each one is kept only the first time it appears for a company. Claude then
+Polls often return the same articles, so each one is kept only the first time it appears for a company. An LLM then
 judges whether it is really about the company's business. It rejects four things: a different thing with the same name
 (the Amazon rainforest), an event that only happened at a store, a shopping deal, and a passing mention in a list.
 
@@ -88,7 +88,7 @@ When unsure, it keeps the article: losing real news is worse than letting some n
 
 ### 3. Summarize each poll
 
-Claude writes 2-4 sentences on what was newly reported at each poll, using only the relevant articles. Each summary is
+An LLM writes 2-4 sentences on what was newly reported at each poll, using only the relevant articles. Each summary is
 a snapshot of one moment. Summaries are written once and stored, so questions stay fast and cheap.
 
 In the first 44 hours of collection, 259 polls went through these steps:
@@ -99,12 +99,12 @@ In the first 44 hours of collection, 259 polls went through these steps:
 
 ### 4. Tell the news story
 
-When someone asks a question, a guard first checks that it is about news on one of the 11 companies. Claude then turns
+When someone asks a question, a guard first checks that it is about news on one of the 11 companies. An LLM then turns
 that company's poll summaries from the last 24 hours of collection into 2-4 key points.
 
 ### 5. Ask Keynes
 
-At the same time, Claude reads the same summaries alongside the share price over 3 months, 1 year and 5 years, and
+At the same time, an LLM reads the same summaries alongside the share price over 3 months, 1 year and 5 years, and
 answers as Keynes in three sections: the beauty contest, animal spirits and liquidity preference. On the page, an info
 icon beside each section opens a short description of the idea.
 
@@ -192,10 +192,10 @@ The main columns are shown; the full schema is in [`tracker/db.py`](tracker/db.p
   `duplicate_flag`, `repeat_id`, `repeat_title` or `off_topic`.
 - **`articles`**: one row per distinct article per company. `slot` is the company's ticker; Alphabet's GOOGL and GOOG
   share one.
-- **`article_relevance`**: Claude's verdict on each article, with its reason.
+- **`article_relevance`**: the LLM's verdict on each article, with its reason.
 - **`call_summaries`**: one summary for each poll that brought relevant new articles.
 
-The first three tables are rebuilt from the raw files on every run. The last two are kept, because they cost Claude
+The first three tables are rebuilt from the raw files on every run. The last two are kept, because they cost LLM
 calls to make.
 
 ## How to run it
@@ -209,7 +209,7 @@ ant auth login
 ```
 
 Collect news every 15 minutes and update the database every hour, from macOS launchd agents that start again after
-a restart (about $0.15 a day in Claude calls):
+a restart (about $0.15 a day in LLM calls):
 
 ```bash
 scheduling/install.sh            # install the agents (fetch on the quarter hours, pipeline at :05, caffeinate)
@@ -220,7 +220,7 @@ scheduling/install.sh uninstall  # stop and remove them
 | Job | Runs | When | Log |
 |---|---|---|---|
 | `local.newstracker.fetch` | `fetch.py`: 2 NewsData.io calls, the next 2 companies in the rotation | :00, :15, :30, :45 | `logs/fetch.log` |
-| `local.newstracker.pipeline` | `python -m tracker.pipeline --limit 500`: rebuild the database, judge new articles, summarize new polls | hourly at :05 | `logs/pipeline_runs.log` (failed Claude calls in `logs/pipeline.log`) |
+| `local.newstracker.pipeline` | `python -m tracker.pipeline --limit 500`: rebuild the database, judge new articles, summarize new polls | hourly at :05 | `logs/pipeline_runs.log` (failed LLM calls in `logs/pipeline.log`) |
 | `local.newstracker.awake` | `caffeinate -is`, so the Mac doesn't sleep | always | none |
 
 The jobs run only while the Mac is awake and you're logged in. The awake job stops idle sleep, but closing the lid on
@@ -262,7 +262,7 @@ Or ask from the terminal:
 .venv/bin/python -m tracker.answer "What has the news said about Nvidia?"
 ```
 
-Run the tests, which make no network or Claude calls:
+Run the tests, which make no network or LLM calls:
 
 ```bash
 .venv/bin/python -m pytest tests -q
