@@ -258,7 +258,7 @@ UTC = timezone.utc
 
 def test_no_citations_in_prompt_or_schema(path, tmp_path):
     assert "article_ids" not in str(answer.STORY_SCHEMA)
-    assert "cite" not in answer.STORY_SYSTEM.lower() and "last 24 hours" in answer.STORY_SYSTEM
+    assert "cite" not in answer.STORY_SYSTEM.lower() and "24-hour span" in answer.STORY_SYSTEM
     assert "just one or two polls" in answer.STORY_SYSTEM and "sample" not in answer.STORY_SYSTEM
     stub = Routed()
     r = run(stub, path, tmp_path)[0]
@@ -382,3 +382,18 @@ def test_split_sections_drops_the_whole_label(label):
 def test_split_sections_needs_every_label():
     assert answer.split_sections(READING.replace("**Animal spirits**", "")) is None
     assert answer.split_sections(None) is None
+
+
+def test_prompts_get_the_span_not_last_24_hours(raw, tmp_path):
+    stub = Routed()
+    run(stub, stepped_back_db(raw, tmp_path), tmp_path)
+    span = "Dec 12, 11:00 PM – Dec 13, 11:00 PM ET"
+    assert span in stub.content("story") and span in stub.content("keynes")
+    assert "last 24 hours" not in answer.STORY_SYSTEM + answer.KEYNES_SYSTEM + stub.content("story")
+
+
+def test_prompts_without_window_say_recent_news(path, tmp_path):
+    stub = Routed()
+    answer.story("q", "AMZN", [], stub)
+    answer.keynes_reading("AMZN", [], None, stub)
+    assert "recent news" in stub.content("story") and "recent news" in stub.content("keynes")

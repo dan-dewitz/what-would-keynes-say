@@ -64,11 +64,12 @@ def build_cases(slots, load):
             skipped.append((slot, loaded))
             continue
         summaries = loaded[0][:ta.MAX_SUMMARIES]
+        window = loaded[2]
         if not summaries:
-            skipped.append((slot, "no summaries in the last 24 hours"))
+            skipped.append((slot, "no summaries"))
             continue
         company = ta.COMPANIES.get(slot, slot)
-        base = {"slot": slot, "question": f"What has the news said about {company}?"}
+        base = {"slot": slot, "window": window, "question": f"What has the news said about {company}?"}
         cases.append({"id": f"{slot}-real", **base, "kind": "real", "summaries": summaries, "inserted": None})
         if slot not in STRESS_SLOTS:
             continue
@@ -179,7 +180,7 @@ def judge_story(case, points, client):
 
 def run_case(case, client):
     """The live story for one case, then its judgment."""
-    points, usage = ta.story(case["question"], case["slot"], case["summaries"], client)
+    points, usage = ta.story(case["question"], case["slot"], case["summaries"], client, case.get("window"))
     story_cost = ta._usage_record(usage)["cost_usd"] if usage else 0.0
     if points is None:
         out = {k: v for k, v in case.items() if k != "summaries"}

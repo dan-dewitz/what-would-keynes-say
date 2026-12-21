@@ -1,5 +1,6 @@
 """Answer "What has the news said about <company> in the last 24 hours?" from the company's per-call news summaries
-of the polls collected in the 24 hours before the newest poll (collection time, not publication time).
+of the polls collected in the 24 hours before the newest poll (collection time, not publication time). A company with
+no news in those 24 hours is answered from the newest earlier 24-hour window that has some, and the page says so.
 
 Two calls run at once on the same summaries: a short story (2-4 key points), and a "What would Keynes say?" reading
 that also gets Yahoo prices. `begin` returns as soon as they have started, so the page can show the story first;
@@ -37,7 +38,8 @@ TRANSIENT = (GUARD_FAILED, BUSY, FAILED)  # messages that say to try again: neve
 
 STORY_SYSTEM = """\
 You give the short version of what the news has said about one company, using only the material given: \
-summaries of the news collected about the company in the last 24 hours, one per poll of a news API, newest first.
+summaries of the news collected about the company over one 24-hour span (given with the material), one per poll \
+of a news API, newest first.
 
 Rules:
 - Use only the material inside <material>. Do not add facts from elsewhere.
@@ -74,8 +76,8 @@ KEYNES_SECTIONS = tuple(KEYNES_IDEAS)
 
 KEYNES_SYSTEM = """\
 You write a playful reading of a company's recent news as John Maynard Keynes might give it. \
-It is commentary for fun, not advice. You are given summaries of the news collected about the company in the \
-last 24 hours, one per poll of a news API, newest first, inside <material>, and its share price.
+It is commentary for fun, not advice. You are given summaries of the news collected about the company over \
+one 24-hour span (given with the material), one per poll of a news API, newest first, inside <material>, and its share price.
 
 - Write three short sections, in this order, each under its bold label on a line of its own. Each section \
 applies its idea to this company's news and prices, not to markets in general. The page already explains the ideas \
@@ -149,10 +151,15 @@ def material(summaries):
     return "<material>\n" + "\n\n".join(blocks) + "\n</material>"
 
 
-def story(question, ticker, summaries, client):
+def collected(window):
+    """How the material's span is named in the prompts."""
+    return f"news collected {span_text(window)}" if window else "recent news"
+
+
+def story(question, ticker, summaries, client, window=None):
     """2-4 key points on what the news said. (points or None, usage or None)."""
     company = COMPANIES.get(ticker, ticker)
-    content = (f"Company: {company} ({ticker}). Material: {len(summaries)} poll summaries from the last 24 hours, "
+    content = (f"Company: {company} ({ticker}). Material: {len(summaries)} poll summaries of {collected(window)}, "
                f"newest first.\n\n{material(summaries)}\n\n{query_guard.wrap_query(question)}")
     try:
         response = client.messages.create(
@@ -173,11 +180,11 @@ def story(question, ticker, summaries, client):
     return points, response.usage
 
 
-def keynes_reading(ticker, summaries, price_stats, client):
+def keynes_reading(ticker, summaries, price_stats, client, window=None):
     company = COMPANIES.get(ticker, ticker)
     price_text = (json.dumps(price_stats, indent=1) if price_stats
                   else "Price data unavailable: Yahoo could not be reached.")
-    content = (f"Company: {company} ({ticker})\n\nWhat the news said:\n{material(summaries)}\n\n"
+    content = (f"Company: {company} ({ticker})\n\nWhat the news said ({collected(window)}):\n{material(summaries)}\n\n"
                f"Share price (current, then for each window: start, change_pct, high, low, partial):\n{price_text}")
     # The question is deliberately not sent: it may ask for advice, and the reading needs only news and prices.
     try:
@@ -332,9 +339,9 @@ def _start(question, ticker, client, db_path, get_prices, pool, log_path, guard)
 
     sent = summaries[:MAX_SUMMARIES]
     log.update(n_summaries=len(sent), truncated=len(summaries) > len(sent))
-    story_job = pool.submit(story, question, ticker, sent, client)
+    story_job = pool.submit(story, question, ticker, sent, client, result["window"])
     prices_job = pool.submit(get_prices, ticker)
-    keynes_job = pool.submit(lambda: keynes_reading(ticker, sent, prices_job.result(), client))
+    keynes_job = pool.submit(lambda: keynes_reading(ticker, sent, prices_job.result(), client, result["window"]))
 
     def write_log():
         (points, s_usage), (reading, k_usage) = story_job.result(), keynes_job.result()
